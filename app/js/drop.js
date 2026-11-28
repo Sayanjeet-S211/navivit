@@ -6,7 +6,9 @@ export const DROP = Object.freeze({
   baseNode: 50,          // Central Pad
   rangeM: 500,           // what the current build can see and the RC radio reaches
   rangeExtM: 900,        // battery-limited; needs long-range telemetry and a spotter
-  cruiseMps: 5, overheadS: 75, heightM: 15,
+  // Delivery flight profile (planning estimates). No visitor walks under a delivery, so the drone
+  // flies at cruise speed instead of walking pace.
+  cruiseMps: 10, accelMps2: 2, climbMps: 2.5, descentMps: 1.5, spoolS: 5, settleS: 4, heightM: 15,
   boxG: 80, maxG: 300
 });
 
@@ -53,7 +55,7 @@ export function installDrop(ctx) {
   const itemsG = () => ITEMS.reduce((s, i) => s + i.g * D.cart[i.id], 0);
   const speed = () => settings.get('demoSpeed', 1) >= 3 ? settings.get('demoSpeed', 1) : 1;
   const dest = () => dests.find(d => d.id === D.destId) || null;
-  const flightS = d => d.dist / DROP.cruiseMps + DROP.overheadS;
+  const flightS = d => profile(d.dist).total;
   const busy = () => D.active && !D.active.finished;
 
   /* ---------- map layer: base, 500 m ring, drop points, route ---------- */
@@ -158,14 +160,13 @@ export function installDrop(ctx) {
     const a = D.active; if (!a?.flight) return;
     const f = a.flight, d = dests.find(x => x.id === a.destId);
     if (f.sp !== speed()) { const done = (now - f.t0) / f.dur; f.dur = flightS(d) * 1000 / speed(); f.t0 = now - done * f.dur; f.sp = speed(); }
-    const u = Math.min(1, (now - f.t0) / f.dur), ovh = DROP.overheadS / flightS(d), climb = ovh * 0.4, desc = ovh * 0.6;
-    const along = u < climb ? 0 : u > 1 - desc ? 1 : (u - climb) / (1 - climb - desc);
-    const alt = u < climb ? DROP.heightM * u / climb : u > 1 - desc ? DROP.heightM * (1 - u) / desc : DROP.heightM;
+    const u = Math.min(1, (now - f.t0) / f.dur), pr = profile(d.dist), st = pr.at(u * pr.total);
+    const along = d.dist ? st.s / d.dist : 1, alt = st.alt;
     const frac = f.back ? 1 - along : along;
     const ll = pointOn(f.path.coords, frac), ahead = pointOn(f.path.coords, Math.min(1, frac + (f.back ? -0.02 : 0.02)));
     a.ll = ll; a.heading = bearingDeg(ll, ahead);
     a.battery = Math.max(20, 100 - (f.back ? 32 + u * 24 : u * 32));
-    a.tele = { alt, spd: along > 0 && along < 1 ? DROP.cruiseMps : 0, left: (1 - u) * flightS(d), back: f.back };
+    a.tele = { alt, spd: st.v, left: (1 - u) * flightS(d), back: f.back };
     map.setAircraft({ ll, heading: a.heading });
     patchTele();
     if (u < 1) D.raf = requestAnimationFrame(tick);
@@ -253,6 +254,28 @@ export function installDrop(ctx) {
     tap: ll => { let best = null; for (const d of dests) { const m = map.map.distance(ll, d.ll); if (m < 60 && (!best || m < best.m)) best = { d, m }; } if (best) selectDest(best.d.id); },
     dests, itemsG, state: D
   };
+}
+
+/** Spool up, climb, accelerate to cruise, decelerate, descend, settle. Returns total time and the
+ *  state (distance along, height, ground speed) at time t. */
+function profile(dist) {
+  const P = DROP, climbS = P.heightM / P.climbMps, descS = P.heightM / P.descentMps;
+  const accS = P.cruiseMps / P.accelMps2, accM = 0.5 * P.accelMps2 * accS * accS;
+  let vmax = P.cruiseMps, ta = accS, tc;
+  if (2 * accM > dist) { vmax = Math.sqrt(P.accelMps2 * dist); ta = vmax / P.accelMps2; tc = 0; } // short hop: never reaches cruise
+  else tc = (dist - 2 * accM) / P.cruiseMps;
+  const t1 = P.spoolS, t2 = t1 + climbS, t3 = t2 + ta, t4 = t3 + tc, t5 = t4 + ta, t6 = t5 + descS, total = t6 + P.settleS;
+  const at = t => {
+    if (t < t1) return { s: 0, alt: 0, v: 0 };
+    if (t < t2) return { s: 0, alt: P.heightM * (t - t1) / climbS, v: 0 };
+    const sa = 0.5 * P.accelMps2 * ta * ta;
+    if (t < t3) { const x = t - t2; return { s: 0.5 * P.accelMps2 * x * x, alt: P.heightM, v: P.accelMps2 * x }; }
+    if (t < t4) return { s: sa + vmax * (t - t3), alt: P.heightM, v: vmax };
+    if (t < t5) { const x = t - t4; return { s: sa + vmax * tc + vmax * x - 0.5 * P.accelMps2 * x * x, alt: P.heightM, v: vmax - P.accelMps2 * x }; }
+    if (t < t6) return { s: dist, alt: P.heightM * (1 - (t - t5) / descS), v: 0 };
+    return { s: dist, alt: 0, v: 0 };
+  };
+  return { total, at };
 }
 
 function pointOn(coords, frac) {
