@@ -352,6 +352,10 @@ details.more[open] summary::after{content:"–"}
 .eta-hero small{display:block;color:var(--text2);font-size:13px}
 .eta-hero b{display:block;font:700 30px/1.15 var(--head);font-variant-numeric:tabular-nums}
 .eta-hero p{margin-top:4px;color:var(--text)}
+.speed-seg{display:grid;grid-template-columns:1fr 1fr;width:100%}
+.speed-seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;line-height:1.25}
+.speed-seg button b{font-weight:600}
+.speed-seg button small{font:500 12px var(--mono);opacity:.85}
 .drop-ring{stroke:var(--accent);stroke-dasharray:8 8;stroke-width:2;fill:var(--accent);fill-opacity:.05}
 .drop-pt{stroke:var(--text2);fill:var(--surface);fill-opacity:1;cursor:pointer}
 .drop-pt.far{stroke:var(--line-strong);fill:var(--raised)}

@@ -11,7 +11,15 @@ export const DROP = Object.freeze({
   rangeExtM: 900,        // battery-limited; needs long-range telemetry and a spotter
   // Delivery flight profile (planning estimates). No visitor walks under a delivery, so the drone
   // flies at cruise speed instead of walking pace.
-  cruiseMps: 10, accelMps2: 2, climbMps: 2.5, descentMps: 1.5, spoolS: 5, settleS: 4, heightM: 15,
+  climbMps: 2.5, descentMps: 1.5, spoolS: 5, settleS: 4, heightM: 15,
+  // Delivery speeds. Standard = ArduPilot's default waypoint speed (WPNAV_SPEED 1000 cm/s).
+  // Express = about the realistic top speed of this F450 (A2212 1000KV, 1045 props, 3S) carrying the
+  // box; it needs WPNAV_SPEED raised to 1500 and test flights. Both are estimates until measured.
+  speeds: {
+    standard: { label: 'Standard', cruiseMps: 10, accelMps2: 2, drainPctS: 0.12, stopM: 20 },
+    express: { label: 'Express', cruiseMps: 15, accelMps2: 3, drainPctS: 0.16, stopM: 40 }
+  },
+  hoverDrainPctS: 0.115, // about 14 A from 3300 mAh
   boxG: 80, maxG: 300,
   snapMaxM: 150          // a drop point must be within this of you; the drone never lands on a raw phone fix
 });
@@ -65,12 +73,13 @@ export function installDrop(ctx) {
     const near = sorted[0], inRange = sorted.find(x => x.d.dist <= DROP.rangeM);
     return { near, inRange: inRange && inRange !== near && inRange.walk <= DROP.snapMaxM ? inRange : null };
   }
-  const D = { cart: Object.fromEntries(ITEMS.map(i => [i.id, 0])), destId: null, loc: null, locMode: null, gps: null, active: null, timers: [], raf: 0, history: settings.get('drop.history', []) };
+  const D = { speedMode: settings.get('drop.speed', 'standard'), cart: Object.fromEntries(ITEMS.map(i => [i.id, 0])), destId: null, loc: null, locMode: null, gps: null, active: null, timers: [], raf: 0, history: settings.get('drop.history', []) };
   D.cart.para = 1; D.cart.ors = 1;
   const itemsG = () => ITEMS.reduce((s, i) => s + i.g * D.cart[i.id], 0);
   const speed = () => settings.get('demoSpeed', 1) >= 3 ? settings.get('demoSpeed', 1) : 1;
   const dest = () => dests.find(d => d.id === D.destId) || null;
-  const flightS = d => profile(d.dist).total;
+  const mode = () => DROP.speeds[D.speedMode] ? D.speedMode : 'standard';
+  const flightS = (d, m = D.active?.speed || mode()) => profile(d.dist, DROP.speeds[m]).total;
   const busy = () => D.active && !D.active.finished;
 
   /* ---------- map layer: base, 500 m ring, drop points, route ---------- */
@@ -171,6 +180,15 @@ export function installDrop(ctx) {
       <p class="small muted" style="margin:6px 0 0">The drone lands at a safe drop point, never on your exact GPS spot (phone GPS can be 10 m or more off). In this demo your position stays on this phone.</p>`;
   }
 
+  function speedPicker(d) {
+    const sp = m => d ? fmtDuration(flightS(d, m)) : '';
+    return `<p class="section-label" style="margin:14px 0 6px">Delivery speed</p>
+      <div class="seg speed-seg" role="group" aria-label="Delivery speed">${Object.entries(DROP.speeds).map(([k, v]) => `<button data-act="drop-speed" data-k="${k}" aria-pressed="${mode() === k}" ${busy() ? 'disabled' : ''}><b>${v.label} · ${v.cruiseMps} m/s</b>${d ? `<small>flight ${sp(k)}</small>` : ''}</button>`).join('')}</div>
+      <p class="small muted" style="margin-top:6px">${mode() === 'express'
+        ? `Express flies at about this drone's realistic top speed with the box (~${DROP.speeds.express.cruiseMps} m/s, ${Math.round(DROP.speeds.express.cruiseMps * 3.6)} km/h). It uses more battery per second and needs about ${DROP.speeds.express.stopM} m to stop. Needs ArduPilot's waypoint speed raised and test flights before real use.`
+        : `Standard is ArduPilot's default waypoint speed (${DROP.speeds.standard.cruiseMps} m/s, ${Math.round(DROP.speeds.standard.cruiseMps * 3.6)} km/h), about ${DROP.speeds.standard.stopM} m to stop.`}</p>`;
+  }
+
   /* ---------- order view ---------- */
   const tabs = cur => `<div class="seg drop-tabs" role="tablist" aria-label="NAVI Drop">${[['drop', 'Order'], ['drop-track', 'Track'], ['drop-hist', 'Orders']].map(([k, l]) => `<button role="tab" data-act="goto" data-to="${k}" aria-selected="${cur === k}" aria-pressed="${cur === k}">${l}${k === 'drop-track' && busy() ? ' <span class="dot-live" aria-label="in progress"></span>' : ''}</button>`).join('')}</div>`;
   const head = (title, cur) => `<div class="sheet-head"><button class="icon-btn" data-act="goto" data-to="welcome" aria-label="Back to the visitor guide">${icon('back')}</button><h2>${title}</h2><span class="chip caution">Demo · simulated</span></div>${tabs(cur)}`;
@@ -201,6 +219,7 @@ export function installDrop(ctx) {
         <div class="wbar" aria-hidden="true"><i class="box" style="width:${DROP.boxG / DROP.maxG * 100}%"></i><i class="load" style="width:${itemsG() / DROP.maxG * 100}%"></i></div>
         <div class="between small muted mono"><span>Box ${DROP.boxG} g + items ${itemsG()} g</span><span>${tot} / ${DROP.maxG} g</span></div>
         ${d ? `<div class="metrics"><div class="metric"><small>Flight path</small><b>${fmtDist(d.dist)}</b></div><div class="metric"><small>To arrival</small><b>~${Math.max(1, Math.round((fly + 60) / 60))} min</b></div><div class="metric"><small>Cruise</small><b>${DROP.heightM} m</b></div></div>` : ''}
+        ${speedPicker(d)}
         ${range}
         <p class="note" style="margin-top:10px">Every delivery is loaded and launched at the ${DROP.baseName}. Each flight is approved by an operator before take-off and only flies in fair weather. Over-the-counter items only.</p>
       </div>
@@ -216,7 +235,7 @@ export function installDrop(ctx) {
     const d = dest(); if (!d || busy()) return;
     const items = ITEMS.filter(i => D.cart[i.id]).map(i => ({ name: i.name, n: D.cart[i.id], g: i.g }));
     D.active = { id: 'ND-' + String(Date.now()).slice(-5), destId: d.id, dest: d.name, dist: d.dist, items, grams: DROP.boxG + itemsG(),
-      otp: String(1000 + Math.floor(Math.random() * 9000)), stage: 0, times: { placed: Date.now() }, finished: false, cancelled: false, battery: 100, tele: null };
+      otp: String(1000 + Math.floor(Math.random() * 9000)), speed: mode(), stage: 0, times: { placed: Date.now() }, finished: false, cancelled: false, battery: 100, tele: null };
     for (const i of ITEMS) D.cart[i.id] = 0;
     haptic('tap'); announce('Order placed. Waiting for the operator.');
     go('drop-track');
@@ -240,12 +259,14 @@ export function installDrop(ctx) {
     const a = D.active; if (!a?.flight) return;
     const f = a.flight, d = dests.find(x => x.id === a.destId);
     if (f.sp !== speed()) { const done = (now - f.t0) / f.dur; f.dur = flightS(d) * 1000 / speed(); f.t0 = now - done * f.dur; f.sp = speed(); }
-    const u = Math.min(1, (now - f.t0) / f.dur), pr = profile(d.dist), st = pr.at(u * pr.total);
+    const sp = DROP.speeds[a.speed], u = Math.min(1, (now - f.t0) / f.dur), pr = profile(d.dist, sp), st = pr.at(u * pr.total);
     const along = d.dist ? st.s / d.dist : 1, alt = st.alt;
     const frac = f.back ? 1 - along : along;
     const ll = pointOn(f.path.coords, frac), ahead = pointOn(f.path.coords, Math.min(1, frac + (f.back ? -0.02 : 0.02)));
     a.ll = ll; a.heading = bearingDeg(ll, ahead);
-    a.battery = Math.max(20, 100 - (f.back ? 32 + u * 24 : u * 32));
+    // Battery: hover draw while climbing and landing, more at cruise (and more again at Express).
+    const dtS = Math.max(0, (now - (f.last ?? now)) / 1000) * speed(); f.last = now;
+    a.battery = Math.max(0, a.battery - dtS * (st.v > 0.5 ? sp.drainPctS : st.alt > 0.05 ? DROP.hoverDrainPctS : 0.01));
     a.tele = { alt, spd: st.v, left: (1 - u) * flightS(d), back: f.back };
     map.setAircraft({ ll, heading: a.heading });
     patchTele();
@@ -254,7 +275,7 @@ export function installDrop(ctx) {
   }
   function finish(status) {
     const a = D.active; a.finished = true;
-    D.history.unshift({ id: a.id, dest: a.dest, items: a.items, grams: a.grams, dist: Math.round(a.dist), at: Date.now(), status });
+    D.history.unshift({ id: a.id, dest: a.dest, speed: DROP.speeds[a.speed]?.label, items: a.items, grams: a.grams, dist: Math.round(a.dist), at: Date.now(), status });
     D.history = D.history.slice(0, 20); settings.set('drop.history', D.history);
     if (['drop-track', 'drop-hist', 'drop'].includes(ctx.getScreen())) render();
   }
@@ -286,7 +307,7 @@ export function installDrop(ctx) {
       return `<div class="grab"></div><div class="sheet-body">${head('Track', 'drop-track')}
         ${!a.finished && !a.cancelled ? `<div class="eta-hero"><small>${s < 3 ? 'Preparing your order' : s === 3 ? 'Arriving in' : s === 4 ? 'Landed' : 'Delivered'}</small><b id="drop-eta">${s < 3 ? `~${Math.max(1, Math.round((flightS(dests.find(x => x.id === a.destId)) + 60) / 60))} min` : s === 3 ? fmtDuration(a.tele?.left || 0) : s === 4 ? 'Collect now' : 'Enjoy'}</b><p class="small" id="drop-walk">${esc(walkText())}</p></div>` : ''}
         <div class="card"><div class="between"><div><p class="eyebrow">Order ${esc(a.id)}</p><h3 style="margin-top:2px">To ${esc(a.dest)}</h3></div><span class="chip ${a.cancelled ? 'danger' : a.finished ? 'ok' : 'caution'}">${a.cancelled ? 'Cancelled' : a.finished ? 'Complete' : esc(STAGES[s][1])}</span></div>
-          <p class="small muted" style="margin-top:6px">${a.items.map(i => `${i.n}× ${esc(i.name)}`).join(', ')} · ${a.grams} g · ${Math.round(a.dist)} m</p></div>
+          <p class="small muted" style="margin-top:6px">${a.items.map(i => `${i.n}× ${esc(i.name)}`).join(', ')} · ${a.grams} g · ${Math.round(a.dist)} m · ${esc(DROP.speeds[a.speed].label)} ${DROP.speeds[a.speed].cruiseMps} m/s</p></div>
         ${s === 4 && !a.cancelled ? `<div class="card chamfer drop-landed"><h3>The drone has landed</h3><p class="small muted" style="margin:4px 0 8px">Stand clear of the propellers until they stop. Your pickup code:</p>
           <p class="otp mono" aria-label="Pickup code ${a.otp.split('').join(' ')}">${a.otp}</p>
           <button class="btn caution block hold" id="drop-hold"><i></i><span>Hold to open the box</span></button>
@@ -313,7 +334,7 @@ export function installDrop(ctx) {
     keepScroll: true,
     enter: () => showLayer(true),
     html: () => `<div class="grab"></div><div class="sheet-body">${head('Orders', 'drop-hist')}
-      ${D.history.length ? `<ul class="list">${D.history.map(h => `<li><div class="pick" style="cursor:default"><b>${esc(h.dest)}</b><small>${esc(h.id)} · ${new Date(h.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small><small>${h.items.map(i => `${i.n}× ${esc(i.name)}`).join(', ')} · ${h.grams} g · ${h.dist} m</small></div><span class="chip ${h.status === 'Cancelled' ? 'danger' : 'ok'}">${esc(h.status)}</span></li>`).join('')}</ul>
+      ${D.history.length ? `<ul class="list">${D.history.map(h => `<li><div class="pick" style="cursor:default"><b>${esc(h.dest)}</b><small>${esc(h.id)} · ${new Date(h.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small><small>${h.items.map(i => `${i.n}× ${esc(i.name)}`).join(', ')} · ${h.grams} g · ${h.dist} m${h.speed ? ` · ${esc(h.speed)}` : ''}</small></div><span class="chip ${h.status === 'Cancelled' ? 'danger' : 'ok'}">${esc(h.status)}</span></li>`).join('')}</ul>
         <button class="btn ghost block" style="margin-top:10px" data-act="drop-clear">Clear history</button>
         <p class="small muted" style="margin-top:8px">Saved only in this browser.</p>`
         : '<div class="empty"><p>No orders yet. Your deliveries will be listed here.</p></div>'}
@@ -326,6 +347,7 @@ export function installDrop(ctx) {
     'drop-dec': b => { if (D.cart[b.dataset.id] > 0) { D.cart[b.dataset.id]--; render(); } },
     'drop-place': () => place(),
     'drop-gps': () => startGps(),
+    'drop-speed': b => { if (busy()) return; D.speedMode = b.dataset.k; settings.set('drop.speed', D.speedMode); render(); },
     'drop-pin': () => { stopGps(); D.locMode = 'pin'; D.locErr = null; D.manualPick = false; render(); },
     'drop-pick': b => selectDest(b.dataset.id),
     'drop-cancel': () => { cancel(); render(); },
@@ -346,8 +368,8 @@ export function installDrop(ctx) {
 
 /** Spool up, climb, accelerate to cruise, decelerate, descend, settle. Returns total time and the
  *  state (distance along, height, ground speed) at time t. */
-function profile(dist) {
-  const P = DROP, climbS = P.heightM / P.climbMps, descS = P.heightM / P.descentMps;
+function profile(dist, sp = DROP.speeds.standard) {
+  const P = { ...DROP, cruiseMps: sp.cruiseMps, accelMps2: sp.accelMps2 }, climbS = P.heightM / P.climbMps, descS = P.heightM / P.descentMps;
   const accS = P.cruiseMps / P.accelMps2, accM = 0.5 * P.accelMps2 * accS * accS;
   let vmax = P.cruiseMps, ta = accS, tc;
   if (2 * accM > dist) { vmax = Math.sqrt(P.accelMps2 * dist); ta = vmax / P.accelMps2; tc = 0; } // short hop: never reaches cruise
