@@ -17,6 +17,10 @@ A zero-install Progressive Web App for visitors to VIT Chennai. A visitor sets a
 
 Demo controls (flask icon in the header) let you approve/decline requests, change pad readiness, make the simulated visitor walk/slow/stop, drop the phone's position, walk off route, inject a position spike, cut aircraft telemetry, degrade GPS/EKF, drain the battery, push the aircraft past the fence, lose the RC link, hand over to the operator's device, take RC control, cut the phone ↔ ground link and release the wake lock. Settings → Demo speed runs the simulation at ×3 or ×6.
 
+## NAVI Drop (small-item delivery)
+
+The start screen also offers **NAVI Drop** (`js/drop.js`). You pick small items (paracetamol, ORS, plasters, a first-aid pouch, sealed dry cup noodles, a document envelope). A weight bar counts the 80 g box against the 300 g limit. You then choose one of the 36 destinations as a drop point, from the list or by tapping it on the map. Flights leave from the Central Pad along the campus paths. Drop points beyond 500 m are blocked with the reason (line of sight and RC range of the current build). The order runs through placed, operator-approved, loading, flying, landed, delivered and back at base, with the drone moving on the map and simulated height, speed, battery and time left. On landing you get a 4-digit pickup code and hold a button to open the box. Order history is kept in this browser only. Operator approval, the drone and item weights are simulated or typical values, and the screens say so. With the base at the Central Pad, 32 of the 36 destinations are within 500 m.
+
 ## What is real and what is simulated
 
 | Part | Demo mode | Live mode with the mock server | Live mode with a real ground station (future) |

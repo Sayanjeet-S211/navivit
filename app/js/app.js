@@ -2,6 +2,7 @@
 import { Campus } from './campus.js';
 import { CONFIG, fmtDuration, fmtShort, fmtDist } from './config.js';
 import { fmtPercent, coverageOf, PAD_APPROVAL_TEXT } from './journey.js';
+import { installDrop } from './drop.js';
 import { haversine, bearing, cardinal } from './geo.js';
 import { SampleFilter, Freshness } from './filter.js';
 import { MapView } from './map.js';
@@ -12,7 +13,7 @@ import { $, $$, esc, icon, announce, settings, haptic, unlockAudio, chime, uid, 
 
 export const APP_VERSION = '0.2.0';
 const appEl = $('#app'), sheet = $('#sheet'), overlay = $('#overlay'), hudEl = $('#hud'), bannersEl = $('#banners');
-let campus, map, provider, wake, heading, device = null, offSim = null, clientFilter = null, refreshTimer = null;
+let drop = null, campus, map, provider, wake, heading, device = null, offSim = null, clientFilter = null, refreshTimer = null;
 const fresh = new Freshness();
 const pendingAcks = new Map();
 const TERMINAL = new Set(['DECLINED', 'UNAVAILABLE', 'CANCELLED']);
@@ -45,6 +46,7 @@ async function boot() {
   }
   map = new MapView($('#map'), campus, { onTap: onMapTap, onTileError: k => { pushEvent(`${k} tiles unavailable; showing path-only map`); setBase('path'); } });
   setBase(settings.get('mapStyle', 'path'));
+  drop = installDrop({ VIEWS, ACTIONS, go, render, map, campus, settings, esc, icon, announce, haptic, chime, fmtDist, fmtDuration, getScreen: () => S.screen });
   map.setLayers(S.layers);
   wake = new WakeLockManager(s => { S.wake = s; });
   heading = new HeadingSensor(() => updateHud());
@@ -195,7 +197,9 @@ function pushEvent(text) { S.events.push({ t: provider?.now() || Date.now(), tex
 
 /* ============================================================ routing helpers */
 function go(screen) {
+  const prev = S.screen;
   S.screen = screen;
+  if (drop?.isScreen(prev) && !drop.isScreen(screen)) drop.leave();
   render();
   VIEWS[screen]?.enter?.();
   const h = sheet.querySelector('h1,h2');
@@ -240,6 +244,8 @@ VIEWS.welcome = {
         <button class="choice" data-act="goto" data-to="place">${icon('place')}<span><b>Choose a place</b><small>A building, gate or launch pad</small></span>${icon('next', 'chev')}</button>
         <button class="choice" data-act="pin">${icon('pin')}<span><b>Pin on the map</b><small>Move the map to where you are</small></span>${icon('next', 'chev')}</button>
       </div>
+      <p class="section-label" style="margin-top:18px">Or get something delivered</p>
+      <button class="choice drop-choice" data-act="drop-open">${icon('drone')}<span><b>NAVI Drop</b><small>Small items flown to a campus drop point${drop?.busy() ? ' · delivery in progress' : ''}</small></span>${icon('next', 'chev')}</button>
       <div class="between" style="margin-top:16px"><button class="btn ghost" data-act="about">${icon('info')} About NAVI</button>${S.mode === 'live' && S.conn !== 'connected' ? `<span class="chip danger">${icon('link-off')} No ground station</span>` : ''}</div>
       ${demoNote()}
     </div>`;
@@ -696,7 +702,7 @@ function pinPixel() {
 }
 function placeCrosshair() { const [x, y] = pinPixel(), c = $('#crosshair'); c.style.left = x + 'px'; c.style.top = y + 'px'; }
 function pinPoint() { return map.latLngAt(pinPixel()); }
-function onMapTap(ll) { if (S.screen === 'pin') map.panPointTo(ll, pinPixel()); }
+function onMapTap(ll) { if (S.screen === 'pin') map.panPointTo(ll, pinPixel()); else if (S.screen === 'drop') drop.tap(ll); }
 
 function setOrigin(o) {
   S.origin = o; S.draft = null; S.plan = null;
@@ -889,7 +895,7 @@ function refresh() {
   else map.setVisitor(null);
   const airAge = fresh.ageS('aircraft', now);
   if (S.aircraft?.ll && ['dispatch', 'guidance'].includes(S.screen)) map.setAircraft({ ll: S.aircraft.ll, heading: S.aircraft.headingDeg, stale: airAge > 3, ageText: ago(airAge), rover: settings.get('rover', false) });
-  else if (!['dispatch', 'guidance'].includes(S.screen)) map.setAircraft(null);
+  else if (!['dispatch', 'guidance'].includes(S.screen) && !drop?.isScreen(S.screen)) map.setAircraft(null);
   const landPad = S.mission?.status === 'landing' ? campus.pad(S.mission.landingPad) : S.mission?.phase === 'LEG_LANDING' ? campus.pad(S.mission.handoffPadId) : null;
   map.setLanding(S.screen === 'guidance' && landPad ? landPad.ll : null);
   if (S.screen === 'guidance') patchGuidance();
