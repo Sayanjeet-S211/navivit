@@ -21,7 +21,11 @@ export class DemoProvider extends Emitter {
       this.opChannel.onmessage = e => {
         const { id, path, body } = e.data || {};
         if (!id || typeof path !== 'string') return;
-        let result; try { result = this.gs.operatorCall(path, body || {}); } catch (err) { result = { error: err.message }; }
+        let result;
+        try {
+          if (path.startsWith('drop/')) result = this.dropHook ? this.dropHook.call(path, body || {}) : { error: 'not_found' };
+          else { result = this.gs.operatorCall(path, body || {}); if (path === 'operator/sessions' && this.dropHook) result = { ...result, drop: this.dropHook.view() }; }
+        } catch (err) { result = { error: err.message }; }
         this.opChannel.postMessage({ id, result: JSON.parse(JSON.stringify(result)) });
       };
     } catch { this.opChannel = null; }

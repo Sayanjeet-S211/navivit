@@ -51,6 +51,27 @@ async function poll() {
   }
 }
 
+/** NAVI Drop deliveries (demo: from the visitor app open in another tab). */
+function renderDrop(dp) {
+  const el = $('#drop-ops'); if (!el) return;
+  el.hidden = !dp; if (!dp) return;
+  const a = dp.active, t = a?.tele;
+  const fmtS = s => s == null ? '—' : s < 60 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`;
+  $('#drop-body').innerHTML = (a ? `<article class="op-session">
+      <div class="between"><h3>${esc(a.id)} → ${esc(a.dropPoint || a.dest)}</h3><span class="op-state ${a.awaiting ? 'await' : ''}">${esc(a.stageText)}</span></div>
+      <dl class="kv">
+        <dt>Items</dt><dd>${a.items.map(i => `${i.n}× ${esc(i.name)}`).join(', ')}</dd><dt>Payload</dt><dd>${a.grams} g of 300 g (incl. 80 g box)</dd>
+        <dt>Flight</dt><dd>${a.flightM} m from ${esc(dp.base)} · ${esc(a.speed)} ${a.speedMps} m/s</dd><dt>Customer</dt><dd>${a.customerWalkM != null ? `${a.customerWalkM} m from the drop point` : 'location not shared'}</dd>
+        <dt>Battery</dt><dd>${a.battery}%</dd><dt>Telemetry</dt><dd>${t ? `${t.alt.toFixed(1)} m · ${t.spd.toFixed(1)} m/s · ${t.back ? 'to base' : 'to drop'} ${fmtS(t.left)}` : '—'}</dd>
+      </dl>
+      ${a.declined ? '<p class="small" style="color:var(--danger);margin-top:6px">Declined by you: nothing was flown.</p>' : ''}${a.aborted ? `<p class="small" style="color:var(--danger);margin-top:6px">Recalled by you: ${a.finished ? 'back at base' : 'returning to base'}, not delivered.</p>` : ''}
+      <div class="btns">
+        ${a.awaiting ? `<button class="btn primary" data-drop-decide="1" data-oid="${esc(a.id)}">Approve flight</button><button class="btn" data-drop-decide="0" data-oid="${esc(a.id)}">Decline</button>` : ''}
+        ${a.canAbort ? `<button class="btn on" data-drop-abort="${esc(a.id)}">Return to base (recall)</button>` : ''}
+      </div></article>` : '<p class="muted">No delivery in progress.</p>')
+    + (dp.recent.length ? `<p class="section-label">Recent</p><ul class="small" style="padding-left:18px;margin:0;color:var(--text2)">${dp.recent.map(h => `<li>${esc(h.id)} · ${esc(h.dest)} · ${h.grams} g · ${esc(h.status)}</li>`).join('')}</ul>` : '');
+}
+
 const fmtAge = s => s == null ? '—' : s < 1 ? 'now' : `${Math.round(s)} s`;
 function render() {
   $('#auto').setAttribute('aria-checked', String(data.autoApprove));
@@ -61,6 +82,7 @@ function render() {
     <span class="row" style="gap:6px"><label class="sr-only" for="pad-${esc(p.id)}">${esc(p.name)} readiness</label>
     <select id="pad-${esc(p.id)}" data-pad="${esc(p.id)}" ${p.status === 'busy' ? 'disabled' : ''}>${['ready', 'unavailable', 'unknown'].map(s => `<option ${p.status === s ? 'selected' : ''}>${s}</option>`).join('')}${p.status === 'busy' ? '<option selected>busy</option>' : ''}</select>
     <button class="btn ${p.handoff ? '' : 'on'}" data-handoff="${p.handoff ? 0 : 1}" data-pid="${esc(p.id)}" aria-label="${p.handoff ? 'Mark no handoff crew at' : 'Mark handoff crew at'} ${esc(p.name)}">${p.handoff ? 'Crew' : 'No crew'}</button></span></div>`).join('');
+  renderDrop(data.drop);
   const list = data.sessions.filter(s => s.request || !s.closed);
   $('#sessions').innerHTML = list.length ? list.map(s => {
     const r = s.request, m = s.mission, a = s.aircraft, f = new Set(s.faults);
@@ -87,7 +109,9 @@ function render() {
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || !data || b.disabled) return;
   try {
-    if (b.dataset.aircraft) await call('operator/aircraft', { method: 'POST', body: { available: data.aircraftAvailable + +b.dataset.aircraft } });
+    if (b.dataset.dropDecide) { const ok = b.dataset.dropDecide === '1'; await call('drop/decide', { method: 'POST', body: { id: b.dataset.oid, approve: ok } }); announce(ok ? 'Delivery approved' : 'Delivery declined'); }
+    else if (b.dataset.dropAbort) { if (!confirm('Recall the drone to base? The order will not be delivered.')) return; await call('drop/abort', { method: 'POST', body: { id: b.dataset.dropAbort } }); announce('Drone recalled'); }
+    else if (b.dataset.aircraft) await call('operator/aircraft', { method: 'POST', body: { available: data.aircraftAvailable + +b.dataset.aircraft } });
     else if (b.dataset.handoff) await call(`operator/pads/${encodeURIComponent(b.dataset.pid)}`, { method: 'POST', body: { handoff: b.dataset.handoff === '1' } });
     else if (b.id === 'auto') await call('operator/auto-approve', { method: 'POST', body: { on: !data.autoApprove } });
     else if (b.dataset.decide) { await call(`operator/requests/${encodeURIComponent(b.dataset.rid)}/decision`, { method: 'POST', body: { approve: b.dataset.decide === '1' } }); announce(b.dataset.decide === '1' ? 'Approved' : 'Declined'); }

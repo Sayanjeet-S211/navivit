@@ -239,7 +239,14 @@ export function installDrop(ctx) {
     for (const i of ITEMS) D.cart[i.id] = 0;
     haptic('tap'); announce('Order placed. Waiting for the operator.');
     go('drop-track');
-    later(stepMs(4000), () => advance(1));
+    later(stepMs(4000), () => awaitApproval());
+  }
+  /** The operator approves (or declines) each order; with auto-approve on it goes straight through. */
+  function awaitApproval() {
+    const a = D.active; if (!a || a.cancelled || a.stage !== 0) return;
+    if (ctx.autoApprove()) { a.awaiting = false; return advance(1); }
+    if (!a.awaiting) { a.awaiting = true; announce('Waiting for the operator to approve your order.'); if (ctx.getScreen() === 'drop-track') render(); }
+    later(1000, awaitApproval);
   }
   function advance(s) {
     const a = D.active; if (!a || a.cancelled) return;
@@ -250,28 +257,31 @@ export function installDrop(ctx) {
     if (s === 4) { haptic('arrive'); chime(); }
     if (ctx.getScreen() === 'drop-track') render();
   }
-  function fly(back) {
-    const a = D.active, d = dests.find(x => x.id === a.destId);
-    a.flight = { back, path: d.path, t0: performance.now(), dur: flightS(d) * 1000 / speed(), sp: speed() };
+  /** back: return leg. startFrac: where along the route a return starts (1 = drop point; less after an abort). */
+  function fly(back, startFrac = 1, airborne = false) {
+    const a = D.active, d = dests.find(x => x.id === a.destId), L = back ? startFrac * d.dist : d.dist;
+    a.flight = { back, startFrac, airborne, L, path: d.path, t0: performance.now(), dur: profile(L, DROP.speeds[a.speed], airborne).total * 1000 / speed(), sp: speed() };
     cancelAnimationFrame(D.raf); D.raf = requestAnimationFrame(tick);
   }
   function tick(now) {
     const a = D.active; if (!a?.flight) return;
     const f = a.flight, d = dests.find(x => x.id === a.destId);
-    if (f.sp !== speed()) { const done = (now - f.t0) / f.dur; f.dur = flightS(d) * 1000 / speed(); f.t0 = now - done * f.dur; f.sp = speed(); }
-    const sp = DROP.speeds[a.speed], u = Math.min(1, (now - f.t0) / f.dur), pr = profile(d.dist, sp), st = pr.at(u * pr.total);
-    const along = d.dist ? st.s / d.dist : 1, alt = st.alt;
-    const frac = f.back ? 1 - along : along;
+    const sp = DROP.speeds[a.speed], pr = profile(f.L, sp, f.airborne);
+    if (f.sp !== speed()) { const done = (now - f.t0) / f.dur; f.dur = pr.total * 1000 / speed(); f.t0 = now - done * f.dur; f.sp = speed(); }
+    const u = Math.min(1, (now - f.t0) / f.dur), st = pr.at(u * pr.total);
+    const along = f.L ? st.s / f.L : 1, alt = st.alt;
+    const frac = f.back ? f.startFrac * (1 - along) : along;
+    a.frac = frac;
     const ll = pointOn(f.path.coords, frac), ahead = pointOn(f.path.coords, Math.min(1, frac + (f.back ? -0.02 : 0.02)));
     a.ll = ll; a.heading = bearingDeg(ll, ahead);
     // Battery: hover draw while climbing and landing, more at cruise (and more again at Express).
     const dtS = Math.max(0, (now - (f.last ?? now)) / 1000) * speed(); f.last = now;
     a.battery = Math.max(0, a.battery - dtS * (st.v > 0.5 ? sp.drainPctS : st.alt > 0.05 ? DROP.hoverDrainPctS : 0.01));
-    a.tele = { alt, spd: st.v, left: (1 - u) * flightS(d), back: f.back };
+    a.tele = { alt, spd: st.v, left: (1 - u) * pr.total, back: f.back };
     map.setAircraft({ ll, heading: a.heading });
     patchTele();
     if (u < 1) D.raf = requestAnimationFrame(tick);
-    else { a.flight = null; if (!f.back) advance(4); else { map.setAircraft(null); advance(6); finish('Delivered'); } }
+    else { a.flight = null; if (!f.back) advance(4); else { map.setAircraft(null); advance(6); finish(a.aborted ? 'Returned, not delivered' : 'Delivered'); } }
   }
   function finish(status) {
     const a = D.active; a.finished = true;
@@ -305,15 +315,17 @@ export function installDrop(ctx) {
       if (!a) return `<div class="grab"></div><div class="sheet-body">${head('Track', 'drop-track')}<div class="empty"><p>No delivery in progress.</p><p class="small">Place an order to watch the drone fly it.</p><button class="btn" style="margin-top:10px" data-act="goto" data-to="drop">Order something</button></div></div>`;
       const s = a.stage, clock = t => t ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
       return `<div class="grab"></div><div class="sheet-body">${head('Track', 'drop-track')}
-        ${!a.finished && !a.cancelled ? `<div class="eta-hero"><small>${s < 3 ? 'Preparing your order' : s === 3 ? 'Arriving in' : s === 4 ? 'Landed' : 'Delivered'}</small><b id="drop-eta">${s < 3 ? `~${Math.max(1, Math.round((flightS(dests.find(x => x.id === a.destId)) + 60) / 60))} min` : s === 3 ? fmtDuration(a.tele?.left || 0) : s === 4 ? 'Collect now' : 'Enjoy'}</b><p class="small" id="drop-walk">${esc(walkText())}</p></div>` : ''}
-        <div class="card"><div class="between"><div><p class="eyebrow">Order ${esc(a.id)}</p><h3 style="margin-top:2px">To ${esc(a.dest)}</h3></div><span class="chip ${a.cancelled ? 'danger' : a.finished ? 'ok' : 'caution'}">${a.cancelled ? 'Cancelled' : a.finished ? 'Complete' : esc(STAGES[s][1])}</span></div>
+        ${!a.finished && !a.cancelled ? `<div class="eta-hero"><small>${a.aborted ? 'Recalled by the operator' : a.awaiting ? 'Waiting for the operator' : s < 3 ? 'Preparing your order' : s === 3 ? 'Arriving in' : s === 4 ? 'Landed' : 'Delivered'}</small><b id="drop-eta">${a.aborted ? 'Returning to base' : s < 3 ? `~${Math.max(1, Math.round((flightS(dests.find(x => x.id === a.destId)) + 60) / 60))} min` : s === 3 ? fmtDuration(a.tele?.left || 0) : s === 4 ? 'Collect now' : 'Enjoy'}</b><p class="small" id="drop-walk">${a.aborted ? '' : esc(walkText())}</p></div>` : ''}
+        <div class="card"><div class="between"><div><p class="eyebrow">Order ${esc(a.id)}</p><h3 style="margin-top:2px">To ${esc(a.dest)}</h3></div><span class="chip ${a.cancelled || a.aborted ? 'danger' : a.finished ? 'ok' : 'caution'}">${a.declined ? 'Declined' : a.cancelled ? 'Cancelled' : a.aborted ? (a.finished ? 'Returned' : 'Recalled') : a.finished ? 'Complete' : a.awaiting ? 'Awaiting operator' : esc(STAGES[s][1])}</span></div>
           <p class="small muted" style="margin-top:6px">${a.items.map(i => `${i.n}× ${esc(i.name)}`).join(', ')} · ${a.grams} g · ${Math.round(a.dist)} m · ${esc(DROP.speeds[a.speed].label)} ${DROP.speeds[a.speed].cruiseMps} m/s</p></div>
+        ${a.declined ? `<div class="card" style="border-color:var(--danger);margin-top:12px"><b>Declined by the operator</b><p class="small muted" style="margin-top:4px">${typeof a.declined === 'string' ? `Reason: ${esc(a.declined)}. ` : ''}Nothing was flown. You can place the order again later.</p></div>` : ''}
+        ${a.aborted ? `<div class="card" style="border-color:var(--danger);margin-top:12px"><b>The operator recalled the drone</b><p class="small muted" style="margin-top:4px">${typeof a.aborted === 'string' ? `Reason: ${esc(a.aborted)}. ` : ''}It ${a.finished ? 'has returned' : 'is returning'} to the ${esc(DROP.baseName)} with your items; nothing was delivered.</p></div>` : ''}
         ${s === 4 && !a.cancelled ? `<div class="card chamfer drop-landed"><h3>The drone has landed</h3><p class="small muted" style="margin:4px 0 8px">Stand clear of the propellers until they stop. Your pickup code:</p>
           <p class="otp mono" aria-label="Pickup code ${a.otp.split('').join(' ')}">${a.otp}</p>
           <button class="btn caution block hold" id="drop-hold"><i></i><span>Hold to open the box</span></button>
           <p class="small muted" style="margin-top:6px">Keyboard: press Enter on the button.</p></div>` : ''}
         ${s >= 3 && !a.cancelled ? `<p class="section-label">Simulated telemetry</p><div class="metrics drop-tele" id="drop-tele">${teleHtml(a)}</div>` : ''}
-        <ol class="timeline" aria-label="Delivery progress" style="margin-top:12px">${STAGES.map((st, j) => { const done = a.cancelled ? j === 0 : j < s || (a.finished && j <= s), now = !a.cancelled && !a.finished && j === s; return `<li class="${done ? 'done' : now ? 'now' : ''}"><span class="b" aria-hidden="true"></span><span>${esc(st[1])}${now ? `<small>${esc(st[2])}</small>` : ''}<small class="mono">${clock(a.times[st[0]])}</small></span></li>`; }).join('')}</ol>
+        <ol class="timeline" aria-label="Delivery progress" style="margin-top:12px">${STAGES.map((st, j) => { const skipped = a.aborted && (j === 4 || j === 5), done = !skipped && (a.cancelled ? j === 0 : j < s || (a.finished && j <= s)), now = !a.cancelled && !a.finished && j === s; return `<li class="${done ? 'done' : now ? 'now' : ''}"><span class="b" aria-hidden="true"></span><span>${esc(st[1])}${now ? `<small>${esc(st[2])}</small>` : ''}<small class="mono">${clock(a.times[st[0]])}</small></span></li>`; }).join('')}</ol>
         <p class="note" style="margin-top:10px">Demo: the operator approval and the drone are simulated on the real campus route graph.</p>
       </div>
       ${s < 3 && !a.cancelled ? '<div class="sheet-foot"><button class="btn block" data-act="drop-cancel">Cancel order</button></div>' : a.finished ? '<div class="sheet-foot"><button class="btn primary block" data-act="drop-again">Order something else</button></div>' : ''}`;
@@ -355,7 +367,42 @@ export function installDrop(ctx) {
     'drop-clear': () => { D.history = []; settings.set('drop.history', []); render(); }
   });
 
+  /* ---------- operator (demo console in another tab) ---------- */
+  const opOrder = a => {
+    const d = dests.find(x => x.id === a.destId);
+    return { id: a.id, dest: a.dest, dropPoint: d?.name, flightM: Math.round(a.dist), items: a.items, grams: a.grams, speed: DROP.speeds[a.speed]?.label, speedMps: DROP.speeds[a.speed]?.cruiseMps,
+      stage: STAGES[a.stage][0], stageText: a.cancelled ? (a.declined ? 'Declined' : 'Cancelled') : a.finished ? (a.aborted ? 'Returned, not delivered' : 'Complete') : a.awaiting ? 'Awaiting operator' : STAGES[a.stage][1],
+      awaiting: !!a.awaiting && !a.cancelled, finished: a.finished, cancelled: a.cancelled, aborted: a.aborted ? (typeof a.aborted === 'string' ? a.aborted : 'yes') : null, declined: a.declined ? (typeof a.declined === 'string' ? a.declined : 'yes') : null,
+      canAbort: !!a.flight && !a.flight.back, battery: Math.round(a.battery), tele: a.tele ? { alt: a.tele.alt, spd: a.tele.spd, left: a.tele.left, back: a.tele.back } : null,
+      customerWalkM: D.loc && d && !D.loc.outsideM ? Math.round(hav(D.loc.ll, d.ll)) : null, placedAt: a.times.placed };
+  };
+  function operatorView() { return { base: DROP.baseName, rangeM: DROP.rangeM, active: D.active ? opOrder(D.active) : null, recent: D.history.slice(0, 5) }; }
+  function operatorCall(path, body = {}) {
+    const a = D.active;
+    if (!a || body.id !== a.id) return { error: 'unknown_order' };
+    if (path === 'drop/decide') {
+      if (!a.awaiting || a.cancelled) return { error: 'not_awaiting_operator' };
+      a.awaiting = false;
+      if (body.approve) { advance(1); return { ok: true, state: 'approved' }; }
+      D.timers.forEach(clearTimeout); D.timers = [];
+      a.cancelled = true; a.declined = (typeof body.reason === 'string' && body.reason.trim().slice(0, 160)) || true;
+      finish('Declined'); announce('Your order was declined by the operator.', 'assertive');
+      return { ok: true, state: 'declined' };
+    }
+    if (path === 'drop/abort') {
+      if (!a.flight || a.flight.back) return { error: 'not_in_outbound_flight' };
+      a.aborted = (typeof body.reason === 'string' && body.reason.trim().slice(0, 160)) || true;
+      const at = a.frac ?? 0; cancelAnimationFrame(D.raf);
+      announce('The operator recalled the drone. It is returning to base; your order was not delivered.', 'assertive');
+      fly(true, at, true);
+      if (ctx.getScreen() === 'drop-track') render();
+      return { ok: true, state: 'returning' };
+    }
+    return { error: 'not_found' };
+  }
+
   return {
+    operatorView, operatorCall,
     isScreen: s => s === 'drop' || s === 'drop-track' || s === 'drop-hist',
     leave: () => { showLayer(false); stopGps(); if (!D.active?.flight) map.setAircraft(null); },
     busy,
@@ -368,13 +415,14 @@ export function installDrop(ctx) {
 
 /** Spool up, climb, accelerate to cruise, decelerate, descend, settle. Returns total time and the
  *  state (distance along, height, ground speed) at time t. */
-function profile(dist, sp = DROP.speeds.standard) {
+function profile(dist, sp = DROP.speeds.standard, airborne = false) {
   const P = { ...DROP, cruiseMps: sp.cruiseMps, accelMps2: sp.accelMps2 }, climbS = P.heightM / P.climbMps, descS = P.heightM / P.descentMps;
   const accS = P.cruiseMps / P.accelMps2, accM = 0.5 * P.accelMps2 * accS * accS;
   let vmax = P.cruiseMps, ta = accS, tc;
   if (2 * accM > dist) { vmax = Math.sqrt(P.accelMps2 * dist); ta = vmax / P.accelMps2; tc = 0; } // short hop: never reaches cruise
   else tc = (dist - 2 * accM) / P.cruiseMps;
-  const t1 = P.spoolS, t2 = t1 + climbS, t3 = t2 + ta, t4 = t3 + tc, t5 = t4 + ta, t6 = t5 + descS, total = t6 + P.settleS;
+  // Already airborne (a return after an abort): no spool-up or climb.
+  const t1 = airborne ? 0 : P.spoolS, t2 = t1 + (airborne ? 0 : climbS), t3 = t2 + ta, t4 = t3 + tc, t5 = t4 + ta, t6 = t5 + descS, total = t6 + P.settleS;
   const at = t => {
     if (t < t1) return { s: 0, alt: 0, v: 0 };
     if (t < t2) return { s: 0, alt: P.heightM * (t - t1) / climbS, v: 0 };

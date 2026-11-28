@@ -46,7 +46,7 @@ async function boot() {
   }
   map = new MapView($('#map'), campus, { onTap: onMapTap, onTileError: k => { pushEvent(`${k} tiles unavailable; showing path-only map`); map.setBase('path'); } }); // fallback for this visit only
   map.setBase(settings.get('mapBase', 'satellite')); // satellite by default; 'mapBase' replaces the old 'mapStyle' key
-  drop = installDrop({ VIEWS, ACTIONS, go, render, map, campus, settings, esc, icon, announce, haptic, chime, fmtDist, fmtDuration, getScreen: () => S.screen });
+  drop = installDrop({ VIEWS, ACTIONS, go, render, map, campus, settings, esc, icon, announce, haptic, chime, fmtDist, fmtDuration, getScreen: () => S.screen, autoApprove: () => provider?.gs ? provider.gs.autoApprove : true });
   map.setLayers(S.layers);
   wake = new WakeLockManager(s => { S.wake = s; });
   heading = new HeadingSensor(() => updateHud());
@@ -86,6 +86,7 @@ async function setMode(mode, { initial = false } = {}) {
     provider = new DisconnectedProvider(e.message);
   }
   provider.on('event', onEvent);
+  if (drop) provider.dropHook = { view: drop.operatorView, call: drop.operatorCall }; // demo operator console sees NAVI Drop orders
   refreshPads();
   provider.on('link', l => { S.link = l.state; if (l.state === 'up') fresh.mark('ground', provider.now()); render(); });
   updatePill();

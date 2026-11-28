@@ -4,7 +4,9 @@ body.op .topbar{position:sticky;top:0;height:var(--top)}
 .op-main{max-width:980px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left)) 40px;display:grid;gap:14px}
 .op-input{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line-strong);background:var(--raised);padding:0 14px;font-size:16px;min-width:0}
 .op-pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}
-.op-pad{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.op-pad{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0}
+.op-pad > .row{display:grid;grid-template-columns:1fr auto;gap:6px}
+.op-pad select{width:100%;min-width:0}
 .op-pad select{min-height:44px;border-radius:10px;border:1px solid var(--line-strong);background:var(--raised);padding:0 8px}
 .op-sessions{display:grid;gap:12px}
 .op-session{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);padding:14px 16px}
