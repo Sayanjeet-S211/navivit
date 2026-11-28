@@ -1,6 +1,8 @@
-// NAVI Drop: small-item delivery inside the visitor guide. Simulated end to end (operator
+// NAVI Drop: small-item delivery inside the visitor guide, Swiggy-style: it delivers to where you
+// are (phone GPS or a tapped spot), snapped to the nearest safe drop point. Simulated end to end (operator
 // approval, drone, telemetry); routes come from the real campus graph, from the Central Pad.
 const L = window.L;
+import { DeviceLocation } from './sensors.js';
 
 export const DROP = Object.freeze({
   baseNode: 50,          // the single pickup and launch spot: Central Pad
@@ -10,7 +12,8 @@ export const DROP = Object.freeze({
   // Delivery flight profile (planning estimates). No visitor walks under a delivery, so the drone
   // flies at cruise speed instead of walking pace.
   cruiseMps: 10, accelMps2: 2, climbMps: 2.5, descentMps: 1.5, spoolS: 5, settleS: 4, heightM: 15,
-  boxG: 80, maxG: 300
+  boxG: 80, maxG: 300,
+  snapMaxM: 150          // a drop point must be within this of you; the drone never lands on a raw phone fix
 });
 
 export const ITEMS = [
@@ -46,12 +49,23 @@ const STAGES = [
 export function installDrop(ctx) {
   const { VIEWS, ACTIONS, go, render, map, campus, settings, esc, icon, announce, haptic, chime, fmtDist, fmtDuration } = ctx;
   const base = campus.node(DROP.baseNode);
-  const dests = campus.destinations.map(d => {
-    let best = null;
-    for (const e of d.entrances) { const p = campus.path(DROP.baseNode, e); if (p && (!best || p.lengthM < best.lengthM)) best = { ...p, entrance: e }; }
-    return { id: d.id, name: d.name, category: d.category, path: best, dist: best ? best.lengthM : Infinity, ll: best ? campus.node(best.entrance).ll : d.entranceLL[0] };
-  });
-  const D = { cart: Object.fromEntries(ITEMS.map(i => [i.id, 0])), destId: null, active: null, timers: [], raf: 0, history: settings.get('drop.history', []) };
+  // Safe drop points: destination entrances and proposed pad sites (open, outdoor, on the path
+  // graph). A phone fix only chooses which one; the drone never lands on the raw fix itself.
+  const byNode = new Map();
+  for (const d of campus.destinations) for (const e of d.entrances) { const x = byNode.get(e); if (x) { if (!x.names.includes(d.name)) x.names.push(d.name); } else byNode.set(e, { node: e, names: [d.name], sub: d.category }); }
+  for (const p of campus.pads) if (!byNode.has(p.node)) byNode.set(p.node, { node: p.node, names: [p.kind === 'junction' ? `${p.name.replace(/ pad$/, '')}` : p.name], sub: p.kind === 'junction' ? 'Path drop point' : 'Pad' });
+  const dests = [...byNode.values()].filter(x => x.node !== DROP.baseNode).map(x => {
+    const path = campus.path(DROP.baseNode, x.node);
+    return { id: 'n' + x.node, node: x.node, name: x.names.join(' / '), sub: x.sub, path, dist: path ? path.lengthM : Infinity, ll: campus.node(x.node).ll };
+  }).filter(x => x.path);
+  const hav = (a, b) => map.map.distance(a, b);
+  /** Nearest drop point to a position, plus the nearest one within range if that is different. */
+  function snap(ll) {
+    const sorted = dests.map(d => ({ d, walk: hav(ll, d.ll) })).sort((a, b) => a.walk - b.walk);
+    const near = sorted[0], inRange = sorted.find(x => x.d.dist <= DROP.rangeM);
+    return { near, inRange: inRange && inRange !== near && inRange.walk <= DROP.snapMaxM ? inRange : null };
+  }
+  const D = { cart: Object.fromEntries(ITEMS.map(i => [i.id, 0])), destId: null, loc: null, locMode: null, gps: null, active: null, timers: [], raf: 0, history: settings.get('drop.history', []) };
   D.cart.para = 1; D.cart.ors = 1;
   const itemsG = () => ITEMS.reduce((s, i) => s + i.g * D.cart[i.id], 0);
   const speed = () => settings.get('demoSpeed', 1) >= 3 ? settings.get('demoSpeed', 1) : 1;
@@ -64,12 +78,22 @@ export function installDrop(ctx) {
   L.circle(base.ll, { radius: DROP.rangeM, className: 'drop-ring', interactive: false }).addTo(layer);
   L.marker(base.ll, { icon: L.divIcon({ className: 'mk-base', html: '<span>+</span>', iconSize: [26, 26], iconAnchor: [13, 13] }), keyboard: false, title: `NAVI Drop pickup · ${DROP.baseName}` }).addTo(layer);
   for (const d of dests) {
-    L.circleMarker(d.ll, { radius: 7, weight: 2.5, className: d.dist <= DROP.rangeM ? 'drop-pt' : 'drop-pt far', bubblingMouseEvents: false })
-      .bindTooltip(`${d.name} · ${Math.round(d.dist)} m${d.dist > DROP.rangeM ? ' (out of range)' : ''}`, { direction: 'top' })
+    L.circleMarker(d.ll, { radius: 6, weight: 2.5, className: d.dist <= DROP.rangeM ? 'drop-pt' : 'drop-pt far', bubblingMouseEvents: false })
+      .bindTooltip(`${d.name} · drop point · ${Math.round(d.dist)} m flight${d.dist > DROP.rangeM ? ' (out of range)' : ''}`, { direction: 'top' })
       .on('click', () => { if (ctx.getScreen() === 'drop') selectDest(d.id); })
       .addTo(layer);
   }
-  layer.addLayer(routeLayer);
+  const locLayer = L.layerGroup();
+  layer.addLayer(routeLayer); layer.addLayer(locLayer);
+  /** You: accuracy circle, dot, and a dashed walking line to the drop point. */
+  function drawLoc() {
+    locLayer.clearLayers();
+    const l = D.loc; if (!l) return;
+    if (l.accuracyM) L.circle(l.ll, { radius: l.accuracyM, className: 'acc', interactive: false }).addTo(locLayer);
+    L.marker(l.ll, { icon: L.divIcon({ className: 'mk-visitor', html: '<span></span>', iconSize: [22, 22], iconAnchor: [11, 11] }), keyboard: false, title: l.source === 'gps' ? 'You (phone GPS)' : 'You (pinned spot)', zIndexOffset: 500 }).addTo(locLayer);
+    const d = D.active ? dests.find(x => x.id === D.active.destId) : dest();
+    if (d) L.polyline([l.ll, d.ll], { className: 'walk-line', interactive: false }).addTo(locLayer);
+  }
   // In Drop mode the map shows the delivery base, range ring and drop points instead of guide pads.
   const showLayer = on => {
     if (on && !map.map.hasLayer(layer)) { layer.addTo(map.map); map.showPads = false; map.renderPads(); }
@@ -84,11 +108,67 @@ export function installDrop(ctx) {
     L.polyline(d.path.coords, { weight: 4, className: out ? 'rt-unguided' : 'rt-drop', interactive: false }).addTo(routeLayer);
     L.marker(d.ll, { icon: L.divIcon({ className: 'mk-dest', html: '<span></span>', iconSize: [28, 28], iconAnchor: [14, 26] }), keyboard: false, title: d.name }).addTo(routeLayer);
   }
-  function fit() { const d = dest(); map.fitTo(d?.path ? [...d.path.coords, base.ll] : [base.ll, ...dests.filter(x => x.dist <= DROP.rangeM).map(x => x.ll)]); }
+  function fit() { const d = dest(); map.fitTo(d?.path ? [...d.path.coords, base.ll, ...(D.loc && !D.loc.outsideM ? [D.loc.ll] : [])] : [base.ll, ...dests.filter(x => x.dist <= DROP.rangeM).map(x => x.ll)]); }
 
-  function selectDest(id) {
+  function selectDest(id, { manual = true } = {}) {
     if (busy()) return;
-    D.destId = id || null; drawRoute(); fit(); render();
+    D.destId = id || null; if (manual) D.manualPick = !!id;
+    drawRoute(); drawLoc(); fit(); render();
+  }
+
+  /** A new position for "you": GPS fix or tapped spot. Snaps to the nearest drop point. */
+  function setLoc(loc) {
+    const out = campus.outsideM(loc.ll);
+    D.loc = { ...loc, outsideM: out > campus.config.fenceBufferM ? out : 0, at: Date.now() };
+    if (busy()) { drawLoc(); patchLoc(); return; }                 // never re-route a delivery in flight
+    if (D.loc.outsideM) { drawLoc(); render(); return; }
+    const { near } = snap(loc.ll);
+    D.snap = snap(loc.ll);
+    const target = near.walk <= DROP.snapMaxM ? near.d.id : null;
+    const changed = target !== D.destId;
+    if (!D.manualPick || !D.destId) D.destId = target;
+    drawRoute(); drawLoc();
+    if (changed || !D.shown) { D.shown = true; fit(); render(); } else patchLoc();
+  }
+  function startGps() {
+    D.gps?.stop();
+    D.locMode = 'gps'; D.locErr = null; D.manualPick = false; render();
+    D.gps = new DeviceLocation({
+      onSample: s => setLoc({ source: 'gps', ll: [s.lat, s.lon], accuracyM: s.accuracyM }),
+      onError: code => { if (!D.loc || D.loc.source !== 'gps') { D.locErr = code; D.gps?.stop(); D.gps = null; render(); } }
+    });
+    D.gps.start();
+  }
+  function stopGps() { D.gps?.stop(); D.gps = null; }
+  const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 2 ? 'just now' : s < 60 ? `${s} s ago` : `${Math.floor(s / 60)} min ago`; };
+  function locMeta() {
+    const l = D.loc, d = dest();
+    if (!l) return '';
+    const src = l.source === 'gps' ? `Phone GPS ±${Math.round(l.accuracyM)} m · ${ago(l.at)}` : 'Pinned on the map';
+    return d ? `${src} · walk ${Math.round(hav(l.ll, d.ll))} m to the drop point` : src;
+  }
+  function patchLoc() { const el = document.getElementById('drop-loc-meta'); if (el) el.textContent = locMeta(); const w = document.getElementById('drop-walk'); if (w) w.textContent = walkText(); }
+  function walkText() { const a = D.active, d = a && dests.find(x => x.id === a.destId); return d && D.loc ? `Head to ${d.name}: ${Math.round(hav(D.loc.ll, d.ll))} m from you.` : d ? `Meet the drone at ${d.name}.` : ''; }
+
+  /* ---------- "Deliver to" bar ---------- */
+  function deliverTo(d) {
+    const l = D.loc;
+    const errs = { denied: 'Location permission is off. Allow it for this site, or tap the map where you are.', unavailable: 'Your phone could not get a position. Try outdoors, or tap the map where you are.', timeout: 'Finding your position took too long. Try again, or tap the map.', insecure: 'Location needs a secure (https) page.', unsupported: 'This browser cannot share location. Tap the map where you are.' };
+    let body;
+    if (l?.outsideM) body = `<b>You're outside VIT Chennai</b><small>About ${fmtDist(l.outsideM)} from campus. NAVI Drop only delivers on campus: tap a spot on the map to try it.</small>`;
+    else if (d) body = `<b>${esc(d.name)}</b><small id="drop-loc-meta">${esc(locMeta() || 'Chosen drop point')}</small>`;
+    else if (l && D.snap) body = `<b>No drop point near you</b><small>The nearest is ${Math.round(D.snap.near.walk)} m away (limit ${DROP.snapMaxM} m). Move closer to a building entrance or pick one below.</small>`;
+    else if (D.locMode === 'gps' && !D.locErr) body = `<b>Finding your location…</b><small>Your browser may ask for permission. Your position stays on this phone.</small>`;
+    else if (D.locErr) body = `<b>Location not available</b><small>${esc(errs[D.locErr] || D.locErr)}</small>`;
+    else if (D.locMode === 'pin') body = `<b>Tap the map where you are</b><small>We'll find the nearest safe drop point.</small>`;
+    else body = `<b>Where should NAVI deliver?</b><small>Use your location and we'll pick the nearest safe drop point.</small>`;
+    const alt = D.snap?.inRange && d && d.dist > DROP.rangeM ? `<button class="btn block" style="margin-top:8px" data-act="drop-pick" data-id="${D.snap.inRange.d.id}">Use ${esc(D.snap.inRange.d.name)} instead (in range, ${Math.round(D.snap.inRange.walk)} m walk)</button>` : '';
+    return `<div class="deliver-to"><span class="ic">${icon('pin')}</span><div class="dt-body"><span class="eyebrow">Deliver to</span>${body}</div></div>
+      <div class="btn-row dt-actions"><button class="btn ${l?.source === 'gps' ? '' : 'primary'}" data-act="drop-gps" ${busy() ? 'disabled' : ''}>${icon('locate')} ${l?.source === 'gps' ? 'Update' : 'Use my location'}</button><button class="btn" data-act="drop-pin" ${busy() ? 'disabled' : ''}>${icon('pin')} Pick on map</button></div>
+      ${alt}
+      <details class="dt-list"><summary class="small">Or choose a drop point from the list</summary>
+        <select id="drop-dest" aria-label="Drop point" class="drop-select" ${busy() ? 'disabled' : ''}><option value="">Choose a drop point…</option>${[...dests].sort((a, b) => D.loc && !D.loc.outsideM ? hav(D.loc.ll, a.ll) - hav(D.loc.ll, b.ll) : a.name.localeCompare(b.name)).map(x => `<option value="${esc(x.id)}" ${x.id === D.destId ? 'selected' : ''}>${esc(x.name)}${D.loc && !D.loc.outsideM ? ` · ${Math.round(hav(D.loc.ll, x.ll))} m from you` : ''}${x.dist > DROP.rangeM ? ' (out of range)' : ''}</option>`).join('')}</select></details>
+      <p class="small muted" style="margin:6px 0 0">The drone lands at a safe drop point, never on your exact GPS spot (phone GPS can be 10 m or more off). In this demo your position stays on this phone.</p>`;
   }
 
   /* ---------- order view ---------- */
@@ -115,12 +195,11 @@ export function installDrop(ctx) {
       const can = itemsG() > 0 && d && d.dist >= 10 && d.dist <= DROP.rangeM && !busy();
       const label = busy() ? 'A delivery is already in progress' : !itemsG() ? 'Add an item to order' : !d ? 'Choose a drop point' : d.dist < 10 ? 'This is the pickup spot' : d.dist > DROP.rangeM ? 'Out of range' : 'Place order';
       return `<div class="grab"></div><div class="sheet-body">${head('NAVI Drop', 'drop')}
+        ${deliverTo(d)}
         <div class="between"><p class="section-label" style="margin:12px 0 6px">What do you need?</p><span class="small muted">Max ${DROP.maxG} g per flight</span></div>
         <ul class="drop-items">${items}</ul>
         <div class="wbar" aria-hidden="true"><i class="box" style="width:${DROP.boxG / DROP.maxG * 100}%"></i><i class="load" style="width:${itemsG() / DROP.maxG * 100}%"></i></div>
         <div class="between small muted mono"><span>Box ${DROP.boxG} g + items ${itemsG()} g</span><span>${tot} / ${DROP.maxG} g</span></div>
-        <div class="between"><p class="section-label" style="margin:16px 0 6px">Where to?</p><span class="small muted">Tap a point on the map or pick</span></div>
-        <div class="search"><select id="drop-dest" aria-label="Drop point" class="drop-select" ${busy() ? 'disabled' : ''}><option value="">Choose a drop point…</option>${[...dests].sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${esc(x.id)}" ${x.id === D.destId ? 'selected' : ''}>${esc(x.name)}${x.dist < 10 ? ' (pickup spot)' : ` · ${Math.round(x.dist)} m${x.dist > DROP.rangeM ? ' (out of range)' : ''}`}</option>`).join('')}</select></div>
         ${d ? `<div class="metrics"><div class="metric"><small>Flight path</small><b>${fmtDist(d.dist)}</b></div><div class="metric"><small>To arrival</small><b>~${Math.max(1, Math.round((fly + 60) / 60))} min</b></div><div class="metric"><small>Cruise</small><b>${DROP.heightM} m</b></div></div>` : ''}
         ${range}
         <p class="note" style="margin-top:10px">Every delivery is loaded and launched at the ${DROP.baseName}. Each flight is approved by an operator before take-off and only flies in fair weather. Over-the-counter items only.</p>
@@ -193,7 +272,10 @@ export function installDrop(ctx) {
 
   /* ---------- track view ---------- */
   const teleHtml = a => { const t = a.tele || { alt: 0, spd: 0, left: 0 }; return `<div class="metric"><small>Height</small><b>${t.alt.toFixed(1)} m</b></div><div class="metric"><small>Speed</small><b>${t.spd.toFixed(1)} m/s</b></div><div class="metric"><small>Battery</small><b>${Math.round(a.battery)}%</b></div><div class="metric"><small>${t.back ? 'To base' : 'To you'}</small><b>${t.left > 0 ? fmtDuration(t.left) : '—'}</b></div>`; };
-  function patchTele() { const el = document.getElementById('drop-tele'); if (el && D.active) el.innerHTML = teleHtml(D.active); }
+  function patchTele() {
+    const el = document.getElementById('drop-tele'); if (el && D.active) el.innerHTML = teleHtml(D.active);
+    const e = document.getElementById('drop-eta'); if (e && D.active?.stage === 3 && D.active.tele && !D.active.tele.back) e.textContent = fmtDuration(D.active.tele.left);
+  }
   VIEWS['drop-track'] = {
     keepScroll: true,
     enter: () => { showLayer(true); drawRoute(); fit(); },
@@ -202,6 +284,7 @@ export function installDrop(ctx) {
       if (!a) return `<div class="grab"></div><div class="sheet-body">${head('Track', 'drop-track')}<div class="empty"><p>No delivery in progress.</p><p class="small">Place an order to watch the drone fly it.</p><button class="btn" style="margin-top:10px" data-act="goto" data-to="drop">Order something</button></div></div>`;
       const s = a.stage, clock = t => t ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
       return `<div class="grab"></div><div class="sheet-body">${head('Track', 'drop-track')}
+        ${!a.finished && !a.cancelled ? `<div class="eta-hero"><small>${s < 3 ? 'Preparing your order' : s === 3 ? 'Arriving in' : s === 4 ? 'Landed' : 'Delivered'}</small><b id="drop-eta">${s < 3 ? `~${Math.max(1, Math.round((flightS(dests.find(x => x.id === a.destId)) + 60) / 60))} min` : s === 3 ? fmtDuration(a.tele?.left || 0) : s === 4 ? 'Collect now' : 'Enjoy'}</b><p class="small" id="drop-walk">${esc(walkText())}</p></div>` : ''}
         <div class="card"><div class="between"><div><p class="eyebrow">Order ${esc(a.id)}</p><h3 style="margin-top:2px">To ${esc(a.dest)}</h3></div><span class="chip ${a.cancelled ? 'danger' : a.finished ? 'ok' : 'caution'}">${a.cancelled ? 'Cancelled' : a.finished ? 'Complete' : esc(STAGES[s][1])}</span></div>
           <p class="small muted" style="margin-top:6px">${a.items.map(i => `${i.n}× ${esc(i.name)}`).join(', ')} · ${a.grams} g · ${Math.round(a.dist)} m</p></div>
         ${s === 4 && !a.cancelled ? `<div class="card chamfer drop-landed"><h3>The drone has landed</h3><p class="small muted" style="margin:4px 0 8px">Stand clear of the propellers until they stop. Your pickup code:</p>
@@ -242,17 +325,21 @@ export function installDrop(ctx) {
     'drop-inc': b => { const i = ITEMS.find(x => x.id === b.dataset.id); if (i && !busy() && DROP.boxG + itemsG() + i.g <= DROP.maxG) { D.cart[i.id]++; render(); } },
     'drop-dec': b => { if (D.cart[b.dataset.id] > 0) { D.cart[b.dataset.id]--; render(); } },
     'drop-place': () => place(),
+    'drop-gps': () => startGps(),
+    'drop-pin': () => { stopGps(); D.locMode = 'pin'; D.locErr = null; D.manualPick = false; render(); },
+    'drop-pick': b => selectDest(b.dataset.id),
     'drop-cancel': () => { cancel(); render(); },
-    'drop-again': () => { D.active = null; D.destId = null; routeLayer.clearLayers(); map.setAircraft(null); go('drop'); },
+    'drop-again': () => { D.active = null; D.manualPick = false; if (D.loc && !D.loc.outsideM) setLoc(D.loc); else { D.destId = null; routeLayer.clearLayers(); } map.setAircraft(null); go('drop'); },
     'drop-clear': () => { D.history = []; settings.set('drop.history', []); render(); }
   });
 
   return {
     isScreen: s => s === 'drop' || s === 'drop-track' || s === 'drop-hist',
-    leave: () => { showLayer(false); if (!D.active?.flight) map.setAircraft(null); },
+    leave: () => { showLayer(false); stopGps(); if (!D.active?.flight) map.setAircraft(null); },
     busy,
     /** Map tap on the order screen picks the nearest drop point within 60 m. */
-    tap: ll => { let best = null; for (const d of dests) { const m = map.map.distance(ll, d.ll); if (m < 60 && (!best || m < best.m)) best = { d, m }; } if (best) selectDest(best.d.id); },
+    /** Map tap on the order screen: "I'm here". */
+    tap: ll => { if (busy()) return; stopGps(); D.locMode = 'pin'; D.manualPick = false; setLoc({ source: 'pin', ll }); },
     dests, itemsG, state: D
   };
 }

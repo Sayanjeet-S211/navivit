@@ -44,8 +44,8 @@ async function boot() {
     $('#retry').addEventListener('click', () => location.reload());
     return;
   }
-  map = new MapView($('#map'), campus, { onTap: onMapTap, onTileError: k => { pushEvent(`${k} tiles unavailable; showing path-only map`); setBase('path'); } });
-  setBase(settings.get('mapStyle', 'path'));
+  map = new MapView($('#map'), campus, { onTap: onMapTap, onTileError: k => { pushEvent(`${k} tiles unavailable; showing path-only map`); map.setBase('path'); } }); // fallback for this visit only
+  map.setBase(settings.get('mapBase', 'satellite')); // satellite by default; 'mapBase' replaces the old 'mapStyle' key
   drop = installDrop({ VIEWS, ACTIONS, go, render, map, campus, settings, esc, icon, announce, haptic, chime, fmtDist, fmtDuration, getScreen: () => S.screen });
   map.setLayers(S.layers);
   wake = new WakeLockManager(s => { S.wake = s; });
@@ -68,7 +68,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { applyTheme(); });
-function setBase(k) { settings.set('mapStyle', k); map.setBase(k); }
+function setBase(k) { settings.set('mapBase', k); map.setBase(k); }
 
 /* ============================================================ providers */
 async function setMode(mode, { initial = false } = {}) {
@@ -1058,7 +1058,7 @@ const OVERLAYS = {
   layers: () => `${head('Map')}
     <p class="section-label">Base map</p>
     <div class="seg" role="group" aria-label="Base map">${[['path', 'Paths only'], ['satellite', 'Satellite'], ['streets', 'Streets']].map(([k, l]) => `<button data-act="base" data-k="${k}" aria-pressed="${map.baseKey === k}">${l}</button>`).join('')}</div>
-    <p class="small muted" style="margin-top:6px">Paths-only works offline. Satellite (© Esri) and street (© OpenStreetMap) tiles load from the internet and are not stored for offline use.</p>
+    <p class="small muted" style="margin-top:6px">Satellite (© Esri, the default) and street (© OpenStreetMap) tiles load from the internet and are not stored for offline use; without a connection the map falls back to paths only.</p>
     <p class="section-label">Layers</p>
     ${sw('layer', S.layers.pads !== false, `Pads (${campus.pads.length}, proposed sites)`, 'data-k="pads"')}
     ${sw('layer', S.layers.buffer, '40 m buffered boundary', 'data-k="buffer"')}

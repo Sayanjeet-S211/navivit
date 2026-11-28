@@ -339,6 +339,19 @@ details.more[open] summary::after{content:"–"}
 .hold i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(255,255,255,.35)}
 .hold span{position:relative}
 .drop-choice .ic{color:var(--drone)}
+.deliver-to{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:12px 14px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--raised);margin-top:4px}
+.deliver-to .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.deliver-to .ic .ic{width:22px;height:22px;background:none}
+.dt-body b{display:block;font:700 17px/1.25 var(--head);margin-top:2px}
+.dt-body small{display:block;color:var(--text2);font-size:13.5px;margin-top:2px}
+.dt-actions{margin-top:8px}
+.dt-list{margin-top:8px}
+.dt-list summary{min-height:40px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-weight:600}
+.walk-line{stroke:var(--secondary);stroke-width:3;stroke-dasharray:2 7;stroke-linecap:round;fill:none}
+.eta-hero{padding:14px 16px;border-radius:var(--r);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);margin-bottom:12px}
+.eta-hero small{display:block;color:var(--text2);font-size:13px}
+.eta-hero b{display:block;font:700 30px/1.15 var(--head);font-variant-numeric:tabular-nums}
+.eta-hero p{margin-top:4px;color:var(--text)}
 .drop-ring{stroke:var(--accent);stroke-dasharray:8 8;stroke-width:2;fill:var(--accent);fill-opacity:.05}
 .drop-pt{stroke:var(--text2);fill:var(--surface);fill-opacity:1;cursor:pointer}
 .drop-pt.far{stroke:var(--line-strong);fill:var(--raised)}
