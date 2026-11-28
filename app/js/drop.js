@@ -1,9 +1,10 @@
 // NAVI Drop: small-item delivery inside the visitor guide. Simulated end to end (operator
-// approval, drone, telemetry); routes come from the real campus graph, from the Central Pad.
+// approval, drone, telemetry); routes come from the real campus graph, from the V Mart at Sigma Block.
 const L = window.L;
 
 export const DROP = Object.freeze({
-  baseNode: 50,          // Central Pad
+  baseNode: 255,         // pickup: V Mart at the Sigma Block entrance (proposed pad p-sigma-block)
+  baseName: 'Sigma Block V Mart',
   rangeM: 500,           // what the current build can see and the RC radio reaches
   rangeExtM: 900,        // battery-limited; needs long-range telemetry and a spotter
   // Delivery flight profile (planning estimates). No visitor walks under a delivery, so the drone
@@ -31,11 +32,11 @@ const ITEM_SVG = {
 const STAGES = [
   ['placed', 'Order placed', 'Waiting for the operator'],
   ['approved', 'Approved by operator', 'Weather, battery and payload checked (simulated)'],
-  ['loading', 'Loading at base', 'Item sealed in the box, latch closed'],
+  ['loading', 'Loading at Sigma Block V Mart', 'Item sealed in the box, latch closed'],
   ['flight', 'On the way', `Flying the campus corridor at ${DROP.heightM} m`],
   ['arrived', 'Landed at drop point', 'Open the box from the app'],
   ['delivered', 'Delivered', 'Latch opened, item collected'],
-  ['return', 'Drone back at base', 'Ready for the next flight']
+  ['return', 'Drone back at Sigma Block V Mart', 'Ready for the next flight']
 ];
 
 /**
@@ -61,7 +62,7 @@ export function installDrop(ctx) {
   /* ---------- map layer: base, 500 m ring, drop points, route ---------- */
   const layer = L.layerGroup(), routeLayer = L.layerGroup();
   L.circle(base.ll, { radius: DROP.rangeM, className: 'drop-ring', interactive: false }).addTo(layer);
-  L.marker(base.ll, { icon: L.divIcon({ className: 'mk-base', html: '<span>+</span>', iconSize: [26, 26], iconAnchor: [13, 13] }), keyboard: false, title: 'NAVI Drop base · Central Pad' }).addTo(layer);
+  L.marker(base.ll, { icon: L.divIcon({ className: 'mk-base', html: '<span>+</span>', iconSize: [26, 26], iconAnchor: [13, 13] }), keyboard: false, title: `NAVI Drop pickup · ${DROP.baseName}` }).addTo(layer);
   for (const d of dests) {
     L.circleMarker(d.ll, { radius: 7, weight: 2.5, className: d.dist <= DROP.rangeM ? 'drop-pt' : 'drop-pt far', bubblingMouseEvents: false })
       .bindTooltip(`${d.name} · ${Math.round(d.dist)} m${d.dist > DROP.rangeM ? ' (out of range)' : ''}`, { direction: 'top' })
@@ -106,23 +107,23 @@ export function installDrop(ctx) {
           <span class="qty"><button class="icon-btn" data-act="drop-dec" data-id="${i.id}" aria-label="Remove ${esc(i.name)}" ${D.cart[i.id] ? '' : 'disabled'}>${icon('minus')}</button><b aria-live="polite">${D.cart[i.id]}</b><button class="icon-btn" data-act="drop-inc" data-id="${i.id}" aria-label="Add ${esc(i.name)}" ${canAdd && !busy() ? '' : 'disabled'}>${icon('plus')}</button></span></li>`;
       }).join('');
       const fly = d ? flightS(d) : 0;
-      const range = !d ? '' : d.dist <= DROP.rangeM
+      const range = !d ? '' : d.dist < 10 ? `<p class="note bad-note">${esc(d.name)} is the pickup spot itself. Collect your items at the ${DROP.baseName} counter.</p>` : d.dist <= DROP.rangeM
         ? `<p class="note ok-note">In range. The drone lands at ${esc(d.name)}; you open the box from the app. Arrival estimate includes about 1 min of loading.</p>`
         : d.dist <= DROP.rangeExtM
           ? `<p class="note bad-note">${esc(d.name)} is ${Math.round(d.dist)} m away. Deliveries beyond ${DROP.rangeM} m need long-range telemetry and a spotter, which this build doesn't have yet.</p>`
           : `<p class="note bad-note">${esc(d.name)} is beyond the drone's battery range (${Math.round(d.dist)} m).</p>`;
-      const can = itemsG() > 0 && d && d.dist <= DROP.rangeM && !busy();
-      const label = busy() ? 'A delivery is already in progress' : !itemsG() ? 'Add an item to order' : !d ? 'Choose a drop point' : d.dist > DROP.rangeM ? 'Out of range' : 'Place order';
+      const can = itemsG() > 0 && d && d.dist >= 10 && d.dist <= DROP.rangeM && !busy();
+      const label = busy() ? 'A delivery is already in progress' : !itemsG() ? 'Add an item to order' : !d ? 'Choose a drop point' : d.dist < 10 ? 'This is the pickup spot' : d.dist > DROP.rangeM ? 'Out of range' : 'Place order';
       return `<div class="grab"></div><div class="sheet-body">${head('NAVI Drop', 'drop')}
         <div class="between"><p class="section-label" style="margin:12px 0 6px">What do you need?</p><span class="small muted">Max ${DROP.maxG} g per flight</span></div>
         <ul class="drop-items">${items}</ul>
         <div class="wbar" aria-hidden="true"><i class="box" style="width:${DROP.boxG / DROP.maxG * 100}%"></i><i class="load" style="width:${itemsG() / DROP.maxG * 100}%"></i></div>
         <div class="between small muted mono"><span>Box ${DROP.boxG} g + items ${itemsG()} g</span><span>${tot} / ${DROP.maxG} g</span></div>
         <div class="between"><p class="section-label" style="margin:16px 0 6px">Where to?</p><span class="small muted">Tap a point on the map or pick</span></div>
-        <div class="search"><select id="drop-dest" aria-label="Drop point" class="drop-select" ${busy() ? 'disabled' : ''}><option value="">Choose a drop point…</option>${[...dests].sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${esc(x.id)}" ${x.id === D.destId ? 'selected' : ''}>${esc(x.name)} · ${Math.round(x.dist)} m${x.dist > DROP.rangeM ? ' (out of range)' : ''}</option>`).join('')}</select></div>
+        <div class="search"><select id="drop-dest" aria-label="Drop point" class="drop-select" ${busy() ? 'disabled' : ''}><option value="">Choose a drop point…</option>${[...dests].sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${esc(x.id)}" ${x.id === D.destId ? 'selected' : ''}>${esc(x.name)}${x.dist < 10 ? ' (pickup spot)' : ` · ${Math.round(x.dist)} m${x.dist > DROP.rangeM ? ' (out of range)' : ''}`}</option>`).join('')}</select></div>
         ${d ? `<div class="metrics"><div class="metric"><small>Flight path</small><b>${fmtDist(d.dist)}</b></div><div class="metric"><small>To arrival</small><b>~${Math.max(1, Math.round((fly + 60) / 60))} min</b></div><div class="metric"><small>Cruise</small><b>${DROP.heightM} m</b></div></div>` : ''}
         ${range}
-        <p class="note" style="margin-top:10px">Flights leave from the Central Pad. Each flight is approved by an operator before take-off and only flies in fair weather. Over-the-counter items only.</p>
+        <p class="note" style="margin-top:10px">Items are picked up at the ${DROP.baseName} and flown from there. Each flight is approved by an operator before take-off and only flies in fair weather. Over-the-counter items only.</p>
       </div>
       <div class="sheet-foot"><button class="btn primary block lg" data-act="drop-place" ${can ? '' : 'disabled'}>${icon('drone')} ${label}</button></div>`;
     },
