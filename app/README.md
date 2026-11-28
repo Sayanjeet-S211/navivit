@@ -228,6 +228,10 @@ Also checked by hand with screenshots: 320 × 640, 390 × 844, 844 × 390 landsc
 
 Only desktop Chromium (headless, mobile emulation) was used. **Untested:** Android Chrome and Samsung Internet on real phones; iOS Safari and iOS home-screen PWA (geolocation prompts, `DeviceOrientationEvent.requestPermission`, no Vibration API, wake-lock support that varies by iOS version, background suspension); Firefox for Android (compass and wake-lock support differ); screen readers (TalkBack, VoiceOver) on devices; OS large-text settings (the layout uses px sizes that scale with browser zoom); behaviour with the screen locked; real campus Wi-Fi reachability and certificates; GPS accuracy on campus. These must be checked before any trial.
 
+## Drone bridge (MAVLink)
+
+`bridge/navi_bridge.py` is the ground-station bridge to ArduPilot on the F405 (take off, go to a GPS point, hold, return, land, open the NAVI Drop latch, live telemetry), with safety checks and a JSON-lines API; `server/bridge-client.mjs` drives it from Node. See [`bridge/README.md`](bridge/README.md). Tested against a fake ArduPilot (`bridge/fake_ardupilot.py`), not yet against SITL or the real aircraft.
+
 ## Live integration tasks
 
 1. Inspect and approve (or move) every proposed pad in `data/pads.v1.json`; record approval and the real handoff crews, then re-run `tools/gen-pads.mjs` and `tools/coverage-report.mjs`. 34 building-entrance, 2 gate and 3 path/junction candidates were added to the six source pads; see the report for the list.
