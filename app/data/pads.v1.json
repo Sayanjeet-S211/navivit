@@ -1,6 +1,6 @@
 {
  "schema": "navi-pads/1",
- "version": "2026-10-13.1",
+ "version": "2026-11-28.1",
  "generated": "tools/gen-pads.mjs",
  "note": "Proposed pads only. Placement pending inspection; no pad is approved for flight.",
  "pads": [
@@ -109,13 +109,13 @@
     "handoffNote": "Staffed battery swap proposed; crew not yet assigned"
    },
    "id": "e-block",
-   "name": "E Block Pad",
+   "name": "F Block Pad",
    "kind": "source",
    "node": 68,
    "serves": [
     "e-block-hostel"
    ],
-   "meet": "Beside E Block Hostel",
+   "meet": "Beside F Block Hostel",
    "placement": "Source pad node from the project summary (greedy set cover, 350 m)",
    "provenance": "NAVI Project Summary §10 pad table",
    "shared": false,
@@ -340,14 +340,14 @@
     "handoffNote": "Staffed battery swap proposed; crew not yet assigned"
    },
    "id": "p-d1-d2-block-hostel",
-   "name": "D1 / D2 Block Hostel pad",
+   "name": "D / E Block Hostel pad",
    "kind": "destination",
    "node": 189,
    "serves": [
     "d1-block-hostel",
     "d2-block-hostel"
    ],
-   "meet": "Outdoor area at the D1 Block Hostel entrance",
+   "meet": "Outdoor area at the D Block Hostel entrance",
    "placement": "Destination entrance node (outdoor entrance area, not the building or roof)",
    "provenance": "Entrance node from the VIT Chennai Way Finder destination data",
    "shared": true,

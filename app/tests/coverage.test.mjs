@@ -56,7 +56,7 @@ test('pad network: required sites exist, are proposed, and shared entrances are 
   for (const id of ['academic-block-1', 'academic-block-2', 'academic-block-3', 'academic-block-4', 'academic-block-5', 'a-block-hostel', 'b-block-hostel', 'c-block-hostel', 'd1-block-hostel', 'd2-block-hostel', 'e-block-hostel']) assert.ok(serves(id).length, id);
   assert.ok(campus.pads.every(p => p.approval === 'proposed' && p.inspection === 'pending'), 'nothing is presented as approved');
   const d1 = serves('d1-block-hostel')[0], d2 = serves('d2-block-hostel')[0];
-  assert.equal(d1.id, d2.id, 'D1 and D2 share entrance node 189: one physical candidate');
+  assert.equal(d1.id, d2.id, 'D and E Block Hostel (ids d1/d2) share entrance node 189: one physical candidate');
   assert.ok(d1.shared);
   assert.equal(new Set(campus.pads.map(p => p.node)).size, campus.pads.length, 'no two pad records on the same node');
   for (const p of campus.pads) assert.ok(campus.outsideM(p.ll) <= CONFIG.fenceBufferM, `${p.name} inside the buffered boundary`);
