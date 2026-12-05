@@ -136,7 +136,7 @@
         <ul class="scope-list out">
           <li>Indoor flight; night or bad-weather operation</li>
           <li>Simultaneous multi-visitor guidance</li>
-          <li>Autonomous charging docks; physical payload delivery</li>
+          <li>Autonomous charging docks; payloads over 300 g (NAVI Drop carries small items only)</li>
           <li>Live obstacle detection and dynamic re-routing</li>
         </ul>
       </div>
@@ -557,6 +557,29 @@
       <figure class="shot reveal"><img src="assets/img/app-destinations.webp" alt="Screenshot of the NAVI application destinations page listing destinations with category, entrance node, nearest pad, distance and walking time" width="1600" height="897" loading="lazy"><figcaption><span>NAVI_APP · DESTINATIONS</span><span>Status: NO FIX · SIMULATION</span></figcaption></figure>
       <figure class="shot reveal"><img src="assets/img/app-route-panel.webp" alt="Route panel: destination Gazebo, launch pad South Pad, distance 157 m, walking time 3 m 16 s, 9 nodes, 1 leg, estimated battery 29%" width="510" height="610" loading="lazy"><figcaption><span>ROUTE PANEL</span><span>Gazebo · 157 m · 1 leg</span></figcaption></figure>
     </div>
+
+    <div class="sub-head reveal" id="drop"><h3>NAVI Drop: small items, flown to you</h3><p>The same drone and app also deliver small items across campus. You order in the visitor app, the drone is loaded at the Central Pad, and it lands at the safe drop point nearest your phone. Simulated in the demo app today; every figure is an estimate until measured in flight.</p></div>
+    <div class="journey reveal">
+      <div class="journey-row">
+        <span class="label">An order</span>
+        <div class="steps-line">
+          <div class="step-chip navi"><b>01 · ORDER</b><span>Pick items and tap “Use my location”</span></div>
+          <div class="step-chip navi"><b>02 · SNAP</b><span>Snapped to the nearest drop point within 150 m</span></div>
+          <div class="step-chip navi"><b>03 · APPROVE</b><span>Operator approves or declines the flight</span></div>
+          <div class="step-chip navi"><b>04 · FLY</b><span>Loaded at the Central Pad; live map and arrival countdown</span></div>
+          <div class="step-chip navi"><b>05 · COLLECT</b><span>Lands; enter the 4-digit code and hold to open the box</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card reveal"><span class="label">Deliver to</span><h4>Your phone’s GPS, Swiggy-style</h4><p>Use my location or pick on the map. The drone never lands on a raw phone fix, which can be 10 m or more off: it goes to a building entrance or pad site and shows how far you walk.</p></div>
+      <div class="card reveal"><span class="label">Speed</span><h4>Standard 10 m/s · Express 15 m/s</h4><p>Standard is ArduPilot’s default waypoint speed (about 20 m to stop). Express is about this F450’s realistic top speed with the box (about 40 m to stop) and needs test flights before real use. Deliveries fly at cruise speed, not walking pace.</p></div>
+      <div class="card reveal"><span class="label">Payload</span><h4>80 g box, 300 g limit</h4><p>Paracetamol, ORS, plasters, a first-aid pouch, dry cup noodles or a document envelope. A weight bar counts the box and items against the limit.</p></div>
+      <div class="card reveal"><span class="label">Range</span><h4>500 m from the Central Pad</h4><p>Line of sight and RC range of the current build. 32 of the 36 destinations are within 500 m along the paths; farther drop points are blocked with the reason.</p></div>
+      <div class="card reveal"><span class="label">Operator</span><h4>Approve, decline, recall</h4><p>The operator console lists each order with items, weight, drop point, speed and battery. During the outbound flight the operator can recall the drone, which flies back from where it is.</p></div>
+      <div class="card reveal"><span class="label">On the real drone</span><h4>Box latch on SERVO9</h4><p>The MAVLink bridge sends land, then opens the latch, and refuses to open it in the air. Range, height and geofence are checked before every command.</p></div>
+    </div>
+    <div class="cta-row reveal" style="margin-top:16px"><a class="btn primary" href="app/">Try NAVI Drop in the demo app ↗</a></div>
 
     <div class="sub-head reveal"><h3>Algorithms</h3><p>Small, inspectable methods — each one testable without an aircraft.</p></div>
     <div class="grid g3">
