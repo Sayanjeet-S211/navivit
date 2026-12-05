@@ -187,7 +187,7 @@ function buildCalculator() {
     const byPad = G.dests.filter(d => d.fromPad <= dmax).length, byGate = G.dests.filter(d => d.fromGate <= dmax).length, n = G.dests.length;
     $('#c-cover').innerHTML = `
       <div class="leg-viz">
-        <div class="lv-row"><span class="label"><span>With the six pads</span><span>${byPad} / ${n} in one leg</span></span><div class="lv-track"><i style="width:${byPad / n * 100}%;background:${C.pad}"></i></div></div>
+        <div class="lv-row"><span class="label"><span>With the six source pads</span><span>${byPad} / ${n} in one leg</span></span><div class="lv-track"><i style="width:${byPad / n * 100}%;background:${C.pad}"></i></div></div>
         <div class="lv-row"><span class="label"><span>From the main gate only</span><span>${byGate} / ${n}</span></span><div class="lv-track"><i style="width:${byGate / n * 100}%;background:${C.gate}"></i></div></div>
       </div>
       <p class="fine" style="margin:6px 0 0">${byPad === n ? 'Every destination stays a single leg from its nearest pad.' : `<b class="gold">${n - byPad} destination${n - byPad > 1 ? 's' : ''} would need a second leg</b> — the set cover must be re-run with the measured endurance.`}</p>`;

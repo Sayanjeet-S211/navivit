@@ -43,7 +43,7 @@
 <!-- ================= HERO ================= -->
 <section class="hero" id="top" data-tour="Overview">
   <div class="ribbon">
-    <span><i class="status-dot"></i>N01 / 20% REVIEW · DESIGN &amp; SIMULATION STAGE</span>
+    <span><i class="status-dot"></i>N01 / 30% REVIEW · APP BUILT · AIRFRAME BOUGHT</span>
     <span class="hide-sm">VIT CHENNAI · SMEC · SENSE · SCOPE</span>
     <button type="button" data-open-sources>Design basis &amp; sources ↗</button>
   </div>
@@ -59,10 +59,10 @@
       </div>
       <dl class="hero-stats">
         <div><dd>36</dd><dt>Destinations</dt></div>
-        <div><dd>6</dd><dt>Launch pads</dt></div>
+        <div><dd>45</dd><dt>Proposed pads</dt></div>
         <div><dd>350<small>m</small></dd><dt>Max leg</dt></div>
         <div><dd>≈15<small>m</small></dd><dt>Lead distance</dt></div>
-        <div><dd>₹25k</dd><dt>Self-funded</dt></div>
+        <div><dd>₹15k</dd><dt>Build target</dt></div>
       </dl>
     </div>
     <figure class="hero-visual">
@@ -70,7 +70,7 @@
       <div class="callout" style="left:44.6%;top:9%"><i></i><span>NEO-M8N GPS <b>+ compass mast</b></span></div>
       <div class="callout left" style="left:44%;top:35%"><i></i><span>F405 · <b>ArduPilot</b></span></div>
       <div class="callout" style="left:83%;top:36.8%"><i></i><span>1045 <b>· 254 mm</b></span></div>
-      <div class="callout" style="left:50.5%;top:51.5%"><i></i><span>3S <b>3300 mAh</b></span></div>
+      <div class="callout" style="left:50.5%;top:51.5%"><i></i><span>3S <b>2200 mAh</b></span></div>
       <figcaption>DESIGN MODEL · NOMINAL F450 LAYOUT · NOT A PHOTOGRAPH</figcaption>
     </figure>
   </div>
@@ -150,8 +150,8 @@
     <div class="facts reveal">
       <div><span class="label">Institution</span><b>VIT Chennai</b></div>
       <div><span class="label">Schools</span><b>SMEC · SENSE · SCOPE</b></div>
-      <div><span class="label">Budget</span><b>Rs 25,000 pool</b></div>
-      <div><span class="label">Funding</span><b>5 members × Rs 5,000</b></div>
+      <div><span class="label">Budget</span><b>Rs 15,000 build target</b></div>
+      <div><span class="label">Funding</span><b>Self-funded by the 5 members</b></div>
     </div>
   </div>
 </section>
@@ -179,13 +179,13 @@
           <span class="label"><span>01 · Assembled</span><span>54 bodies</span></span>
           <h3>The design model</h3>
           <p>An F450 airframe with a 450 mm wheelbase, flown by open ArduPilot firmware. Every part is an off-the-shelf component the team can buy, wire and replace.</p>
-          <ul><li>+X forward: red arms, orange propellers; Z up</li><li>Five subsystem layers, fourteen components</li><li>Nominal geometry — assembly pending</li></ul>
+          <ul><li>+X forward: red arms, orange propellers; Z up</li><li>Five subsystem layers, fourteen components</li><li>Nominal geometry — kit bought, assembly under way</li></ul>
         </div></div>
         <div class="chapter" data-chapter="1"><div class="chapter-card">
           <span class="label"><span><i class="layer-key" style="background:#b9ccd1"></i>02 · Structural</span><span>L1</span></span>
           <h3>A frame that is also a power board</h3>
           <p>Glass-fibre plates sandwich the four arms. The bottom plate doubles as the power distribution board — its copper traces carry battery current to each ESC. Tall legs lift the under-slung battery clear of the pad.</p>
-          <ul><li>Top plate 116 mm · bottom plate / PDB 140 mm</li><li>Landing gear 150 mm below the bottom plate</li><li>Frame kit confirmed at Rs 4,059</li></ul>
+          <ul><li>Top plate 116 mm · bottom plate / PDB 140 mm</li><li>Landing gear 150 mm below the bottom plate</li><li>Frame kit bought at Rs 4,496</li></ul>
         </div></div>
         <div class="chapter" data-chapter="2"><div class="chapter-card">
           <span class="label"><span><i class="layer-key" style="background:#edc18a"></i>03 · Propulsion</span><span>L2</span></span>
@@ -202,13 +202,13 @@
         <div class="chapter" data-chapter="4"><div class="chapter-card">
           <span class="label"><span><i class="layer-key" style="background:#8ec5ec"></i>05 · Sensor mast &amp; telemetry</span><span>L4</span></span>
           <h3>A compass that reads the earth, not the aircraft</h3>
-          <p>The GPS/compass puck stands 95 mm up a mast, away from PDB current and motor wiring. Beside it: the 433 MHz SiK antenna for MAVLink, and the iA6B receiver for the independent RC link.</p>
-          <ul><li>Standard GPS: 2.5–5 m, compensated by a 15 m lead</li><li>MAVLink 2 over SiK 433 MHz to the kiosk</li><li>FlySky iBUS for instant manual takeover</li></ul>
+          <p>The GPS/compass puck stands 95 mm up a mast, away from PDB current and motor wiring. Beside it: the telemetry radio for MAVLink (an ESP-01 Wi-Fi bridge first, a 433 MHz SiK pair later), and the iA6B receiver for the independent RC link.</p>
+          <ul><li>Standard GPS: 2.5–5 m, compensated by a 15 m lead</li><li>MAVLink 2 over ESP-01 Wi-Fi now, SiK 433 MHz later</li><li>FlySky iBUS for instant manual takeover</li></ul>
         </div></div>
         <div class="chapter" data-chapter="5"><div class="chapter-card">
           <span class="label"><span><i class="layer-key" style="background:#f0a586"></i>06 · Power bay</span><span>L5</span></span>
           <h3>Every minute is budgeted</h3>
-          <p>A 3S 3300 mAh LiPo hangs centrally under the frame on two straps. The power module between battery and PDB feeds the FC a clean 5 V and reports voltage and current for the low-battery failsafe.</p>
+          <p>A 3S 2200 mAh LiPo hangs centrally under the frame on two straps. The power module between battery and PDB feeds the FC a clean 5 V and reports voltage and current for the low-battery failsafe.</p>
           <ul><li>Estimated 10–13 min hover — to be measured</li><li>25% reserve held back for return-to-launch</li><li>XT60 throughout</li></ul>
         </div></div>
         <div class="chapter" data-chapter="6"><div class="chapter-card">
@@ -301,15 +301,15 @@
         <tfoot><tr><td colspan="3">Flight hardware above, at the low and high end of each range</td><td class="num" id="bom-total"></td><td></td></tr></tfoot>
       </table>
     </div>
-    <p class="fine reveal" style="margin-top:10px">Prices are planning estimates from Indian hobby stores (Robu, Robocraze, Amazon and similar). Only the airframe kit price has been confirmed against a live listing; every price must be rechecked before ordering.</p>
+    <p class="fine reveal" style="margin-top:10px">Prices are planning estimates from Indian hobby stores (Robu, Robocraze, Amazon and similar). The F450 kit has been bought (Rs 4,496, Robocraze); every other price must be rechecked before ordering.</p>
 
     <div class="budget">
       <div class="card reveal">
-        <span class="label">Budget against the pool</span>
-        <div class="budget-number">Rs 25,000</div>
-        <p class="fine" style="margin:0">Five members × Rs 5,000. Hold back Rs 1,500–2,000 as a crash reserve until the aircraft has flown properly.</p>
+        <span class="label">Budget against the target</span>
+        <div class="budget-number">Rs 15,000</div>
+        <p class="fine" style="margin:0">Self-funded. The Rs 15k plan keeps full flight performance; only telemetry range drops (ESP-01 Wi-Fi, about 50–100 m) until a SiK pair is added.</p>
         <div class="budget-chart" id="budget-chart"></div>
-        <div class="legend"><span><i style="background:rgba(237,193,138,.5);border:1px solid #b7976b"></i>Estimated range</span><span><i style="background:var(--gold)"></i>At mid prices</span><span><i style="border-left:2px dashed var(--mint);width:2px;border-radius:0"></i>Rs 25,000 pool</span></div>
+        <div class="legend"><span><i style="background:rgba(237,193,138,.5);border:1px solid #b7976b"></i>Estimated range</span><span><i style="background:var(--gold)"></i>At mid prices</span><span><i style="border-left:2px dashed var(--mint);width:2px;border-radius:0"></i>Rs 15,000 target</span></div>
       </div>
       <div class="card reveal">
         <span class="label">Buy in stages</span>
@@ -319,19 +319,19 @@
 
     <div class="sub-head reveal"><h3>The parts, as sold</h3><p>Vendor reference images of the planned components. They are not photographs of the team’s hardware, and mismatches are flagged.</p></div>
     <div class="refs reveal">
-      <figure class="ref"><img src="assets/img/ref-frame.webp" alt="F450 frame kit vendor image" width="640" height="642" loading="lazy"><figcaption><b>F450 kit</b><span>Frame, 4 motors, 4 separate ESCs, props · Rs 4,059</span></figcaption></figure>
+      <figure class="ref"><img src="assets/img/ref-frame.webp" alt="F450 frame kit vendor image" width="640" height="642" loading="lazy"><figcaption><b>F450 kit</b><span>Frame, 4 motors, 4 separate ESCs, props · Rs 4,496</span><em>Bought</em></figcaption></figure>
       <figure class="ref"><img src="assets/img/ref-flightcontroller.webp" alt="SpeedyBee F405 V3 flight controller stack vendor image" width="640" height="608" loading="lazy"><figcaption><b>F405 V3 flight controller</b><span>Buy the FC only</span><em>4-in-1 ESC shown in photo: reference only</em></figcaption></figure>
       <figure class="ref"><img src="assets/img/ref-gps.webp" alt="NEO-M8N GPS with compass vendor image" width="640" height="603" loading="lazy"><figcaption><b>NEO-M8N GPS + compass</b><span>Mounted on the mast</span></figcaption></figure>
-      <figure class="ref"><img src="assets/img/ref-battery.webp" alt="3S 3300 mAh LiPo battery vendor image" width="640" height="635" loading="lazy"><figcaption><b>3S 3300 mAh LiPo</b><span>Planned pack</span><em>Final pack must use XT60</em></figcaption></figure>
-      <figure class="ref"><img src="assets/img/ref-b6ac.webp" alt="iMAX B6AC balance charger vendor image" width="640" height="584" loading="lazy"><figcaption><b>iMAX B6AC charger</b><span>Ground support · Rs 1,200–2,500</span></figcaption></figure>
-      <figure class="ref"><img src="assets/img/ref-esp32.webp" alt="ESP32 DevKit vendor image" width="640" height="567" loading="lazy"><figcaption><b>ESP32 DevKit</b><span>Optional Wi-Fi bridge · ground-robot controller</span></figcaption></figure>
+      <figure class="ref"><img src="assets/img/ref-battery.webp" alt="3S LiPo battery vendor image" width="640" height="635" loading="lazy"><figcaption><b>3S LiPo</b><span>Planned: 2200 mAh (3300 mAh optional)</span><em>Final pack must use XT60</em></figcaption></figure>
+      <figure class="ref"><img src="assets/img/ref-b6ac.webp" alt="Balance charger vendor image" width="640" height="584" loading="lazy"><figcaption><b>Balance charger</b><span>B3 or B6 class · to buy</span></figcaption></figure>
+      <figure class="ref"><img src="assets/img/ref-esp32.webp" alt="ESP32 DevKit vendor image" width="640" height="567" loading="lazy"><figcaption><b>ESP32 / ESP-01</b><span>ESP-01 Wi-Fi telemetry bridge · ESP32 for the ground robot</span></figcaption></figure>
     </div>
 
     <div class="sub-head reveal"><h3>Key hardware decisions</h3><p>Each choice trades capability for cost, weight or openness — and each is defensible in a review.</p></div>
     <div class="grid g4" id="decisions"></div>
 
     <details class="disclose reveal">
-      <summary><span>How the hardware plan changed <span class="label">· 10 options evaluated</span></span></summary>
+      <summary><span>How the hardware plan changed <span class="label">· 11 options evaluated</span></span></summary>
       <div class="table-wrap"><table class="data"><thead><tr><th>Option considered</th><th>Verdict</th><th>Reason</th></tr></thead><tbody id="alt-body"></tbody></table></div>
     </details>
     <details class="disclose reveal">
@@ -342,7 +342,7 @@
         <tr><td>Never buy KK2.1 or APM 2.8 boards, even in a bundle</td><td>KK2 has no GPS navigation; APM 2.8 is no longer supported by current ArduPilot</td></tr>
         <tr><td>GPS must include a compass</td><td>ArduPilot needs heading for position hold and navigation</td></tr>
         <tr><td>Receiver must output iBUS, SBUS or PPM</td><td>F405 boards do not read plain multi-wire PWM receivers</td></tr>
-        <tr><td>Use 433 MHz (or 865–867 MHz) SiK radios, not 915 MHz</td><td>915 MHz is not a licence-free band in India</td></tr>
+        <tr><td>When the SiK pair is added, use 433 MHz (or 865–867 MHz), not 915 MHz</td><td>915 MHz is not a licence-free band in India</td></tr>
         <tr><td>Skip anything sold as for kids, selfies, gestures or 3D flips</td><td>These are closed toy drones</td></tr>
         <tr><td>Check the motor KV and kit contents against the photos</td><td>Listings often contradict themselves</td></tr>
       </tbody></table></div>
@@ -381,7 +381,7 @@
             <div class="gauge" id="g-bat"><span class="label"><span>Battery 3S</span><span>V</span></span><div class="val">12.6<small>V</small></div><div class="sub">100% · 0 mAh</div><div class="bar"><i style="width:100%"></i><span class="mark" style="left:25%"></span></div></div>
             <div class="gauge" id="g-cur"><span class="label"><span>Current draw</span><span>A</span></span><div class="val">0.0<small>A</small></div><div class="sub">0 W</div><svg viewBox="0 0 120 34"></svg></div>
             <div class="gauge" id="g-gps"><span class="label"><span>GPS</span><span>M8N</span></span><div class="val">12<small>sats</small></div><div class="sub">HDOP 0.9 · 3D fix</div><div class="sats"></div></div>
-            <div class="gauge" id="g-link"><span class="label"><span>Links</span><span>433 / 2.4</span></span><div class="val">98<small>%</small></div><div class="sub">SiK ok · RC ok</div><div class="bar"><i style="width:98%"></i></div></div>
+            <div class="gauge" id="g-link"><span class="label"><span>Links</span><span>Wi-Fi / 2.4</span></span><div class="val">98<small>%</small></div><div class="sub">Telem ok · RC ok</div><div class="bar"><i style="width:98%"></i></div></div>
           </div>
         </div>
         <div class="console-side">
@@ -412,7 +412,7 @@
       </div>
       <div class="console-foot"><span>PACING · lead 15 m · hold &gt; 22 m · resume &lt; 17 m · stale 30 s</span><span>MAVLINK · HEARTBEAT 1 Hz · GLOBAL_POSITION_INT 4 Hz · SYS_STATUS 1 Hz · GPS_RAW_INT 2 Hz</span><span>SIMULATED VALUES · NO FLIGHT DATA EXISTS YET</span></div>
     </div>
-    <p class="fine reveal" style="margin-top:12px">The battery model assumes ≈14 A hover on a 3300 mAh pack and the 25% reserve threshold; GPS and phone errors use the planning estimates (2.5–5 m aircraft, 7–13 m phone). Threshold values are symbolic and will be set from measured handset error.</p>
+    <p class="fine reveal" style="margin-top:12px">The battery model assumes ≈14 A hover on a 3300 mAh pack (the planned 2200 mAh pack gives about two thirds of this time) and the 25% reserve threshold; GPS and phone errors use the planning estimates (2.5–5 m aircraft, 7–13 m phone). Threshold values are symbolic and will be set from measured handset error.</p>
   </div>
 </section>
 
@@ -421,8 +421,8 @@
   <div class="wrap">
     <div class="sec-head reveal">
       <span class="eyebrow">05 — Campus</span>
-      <h2>Six pads. Thirty-six destinations. <em>One leg each.</em></h2>
-      <p class="lead">Routes come from surveyed path data in the VIT Chennai Wayfinder dataset; the boundary comes from OpenStreetMap. A greedy set cover places six launch pads so that every destination is a single leg of at most 350 m.</p>
+      <h2>45 pads. Every route <em>at least 95% guided.</em></h2>
+      <p class="lead">Routes come from surveyed path data in the VIT Chennai Wayfinder dataset; the boundary comes from OpenStreetMap. A greedy set cover first placed six source pads so that every destination is one leg of at most 350 m from a pad. The app now adds entrance, gate and junction pads: 45 proposed pads, and all 1,580 start–destination routes are at least 95% drone-guided (<a href="app/docs/coverage-report.md">coverage report</a>). The map and tables below show the original six source pads.</p>
     </div>
 
     <div class="stats reveal">
@@ -431,7 +431,7 @@
       <div><b>8.24<small>km</small></b><span>Surveyed pathways (278 nodes)</span></div>
       <div><b>42.2<small>ha</small></b><span>Campus extent · OSM way 336095563</span></div>
       <div><b>36</b><span>Destinations · 1 connected component</span></div>
-      <div><b>6</b><span>Launch pads · greedy set cover</span></div>
+      <div><b>45</b><span>Proposed pads · all 1,580 routes ≥95% guided</span></div>
       <div><b>316<small>m</small></b><span>Longest single leg · VIT-SEDAXIS</span></div>
       <div><b>40<small>m</small></b><span>Outward geofence buffer</span></div>
     </div>
@@ -445,7 +445,7 @@
 
     <div class="campus-grid">
       <div class="plot reveal">
-        <svg id="campus-map" viewBox="0 0 760 600" role="img" aria-label="Map of the VIT Chennai flight graph: campus boundary, the 40 metre breach band, path network, destination entrances, six launch pads and the selected route"></svg>
+        <svg id="campus-map" viewBox="0 0 760 600" role="img" aria-label="Map of the VIT Chennai flight graph: campus boundary, the 40 metre breach band, path network, destination entrances, six source pads and the selected route"></svg>
         <div class="plot-cap"><span id="map-cap">LOADING CAMPUS GRAPH…</span><span>LOCAL METRES · NORTH UP</span></div>
         <div class="map-legend">
           <span><i style="border-top:2px dashed #f08a8a"></i>OSM boundary</span>
@@ -485,7 +485,7 @@
         <div class="control"><label for="c-speed">Design walking speed <output id="o-speed" for="c-speed"></output></label><input id="c-speed" type="range" min="0.6" max="1.4" step="0.05" value="0.8"></div>
         <div class="control"><label for="c-hes">Hesitation allowance <output id="o-hes" for="c-hes"></output></label><input id="c-hes" type="range" min="0" max="40" step="1" value="15"></div>
         <div class="formula" id="c-formula"></div>
-        <p class="fine" style="margin:10px 0 0">The 25% battery reserve sits outside the usable window. An F450 with a 3S 3300 mAh pack is <em>estimated</em> at 10–13 min of hover; a timed hover to failsafe in Phase 2 replaces the estimate.</p>
+        <p class="fine" style="margin:10px 0 0">The 25% battery reserve sits outside the usable window. An F450 is <em>estimated</em> at 8–9 min of hover on the planned 3S 2200 mAh pack (10–13 min on 3300 mAh); a timed hover to failsafe in Phase 2 replaces the estimate.</p>
       </div>
       <div class="card reveal">
         <span class="label">Maximum guided leg</span>
@@ -506,7 +506,7 @@
       <div class="campus-notes">
         <div class="note reveal"><b>Geofence findings.</b> 37 of the 278 surveyed nodes fall outside the hand-traced OSM polygon: 17 are truly off campus, and 26 are real perimeter paths 2–40 m outside it. So a breach is declared only beyond 40 m, and nodes close to the edge (gold on the map) are flagged so pacing holds further from it.</div>
         <div class="note gold reveal"><b>Pad tiers.</b> Surveyed, marked pads with a person carrying spare packs (adopted); staffed swap boxes (optional upgrade, about Rs 2,000–5,000); autonomous charging docks (future work). Each pad needs a clear area of about 5 m × 5 m for GPS landing scatter.</div>
-        <div class="note reveal"><b>Greedy set cover.</b> The fewest graph nodes such that every destination is within one 350 m leg of a pad. All six pads lie 33–190 m inside the boundary.</div>
+        <div class="note reveal"><b>Greedy set cover.</b> The fewest graph nodes such that every destination is within one 350 m leg of a pad. All six source pads lie 33–190 m inside the boundary. With only these six, 3 of 35 gate routes could be guided; the 45-pad network guides all 35.</div>
       </div>
     </div>
     <div class="table-wrap reveal" style="margin-top:16px"><table class="data"><thead><tr><th>Launch pad</th><th class="num">Node</th><th class="num">Latitude °N</th><th class="num">Longitude °E</th><th class="num">Destinations served</th></tr></thead><tbody id="pad-body"></tbody></table></div>
@@ -524,39 +524,41 @@
 
     <div class="arch reveal" aria-label="System architecture">
       <div class="arch-col">
-        <span class="label">Visitor</span><h4>Phone or kiosk</h4>
-        <div class="arch-box"><b>DESTINATION</b><span>Pick one of 36 at the gate kiosk or in a phone browser</span></div>
+        <span class="label">Visitor</span><h4>NAVI app (phone)</h4>
+        <div class="arch-box"><b>DESTINATION</b><span>Start point, one of 36 destinations, or a NAVI Drop order</span></div>
         <div class="arch-box"><b>POSITION</b><span>HTML5 Geolocation over HTTPS — zero install</span></div>
       </div>
       <div class="arch-link"><span class="arrow">→</span>HTTPS<br>dest + position</div>
       <div class="arch-col">
-        <span class="label">Ground station · laptop or Raspberry Pi</span><h4>Kiosk</h4>
+        <span class="label">Ground station · laptop or Raspberry Pi</span><h4>Operator console + bridge</h4>
         <div class="arch-box"><b>ROUTE PLANNER</b><span>Dijkstra · leg splitter (350 m)</span></div>
         <div class="arch-box"><b>MISSION VALIDATOR</b><span>Geofence (OSM + 40 m) · surveyed-waypoint whitelist</span></div>
-        <div class="arch-box pending"><b>PACING CONTROLLER</b><span>Visitor ↔ aircraft progress; lead, hold, resume</span></div>
+        <div class="arch-box sim"><b>PACING CONTROLLER</b><span>Visitor ↔ aircraft progress; lead, hold, resume (simulated)</span></div>
+        <div class="arch-box"><b>MAVLINK BRIDGE</b><span>navi_bridge.py · checked commands to ArduPilot</span></div>
         <div class="arch-box sim"><b>LIVE MAP &amp; STATUS</b><span>Mission upload, telemetry, fleet</span></div>
       </div>
-      <div class="arch-link"><span class="arrow">⇄</span>MAVLink<br>SiK 433 MHz<br>or ESP32 Wi-Fi</div>
+      <div class="arch-link"><span class="arrow">⇄</span>MAVLink<br>ESP-01 Wi-Fi<br>(SiK 433 later)</div>
       <div class="arch-col">
         <span class="label">Aircraft · F450</span><h4>F405 + ArduPilot</h4>
         <div class="arch-box"><b>FLIGHT</b><span>Stabilisation · EKF · AUTO / GUIDED</span></div>
         <div class="arch-box"><b>SENSORS</b><span>M8N GPS + compass on the mast</span></div>
         <div class="arch-box"><b>ONBOARD FAILSAFES</b><span>Battery · RC · GCS · EKF · fence</span></div>
       </div>
-      <div class="arch-rc"><b>SAFETY OPERATOR · FS-i6X</b><span>Independent 2.4 GHz RC link: take over, hold, land</span><span class="mono" style="font-size:11px">iBUS → iA6B → F405</span></div>
+      <div class="arch-rc"><b>SAFETY OPERATOR · FS-i6</b><span>Independent 2.4 GHz RC link: take over, hold, land</span><span class="mono" style="font-size:11px">iBUS → iA6B → F405</span></div>
     </div>
 
-    <div class="sub-head reveal"><h3>Four web applications, delivered</h3><p>Overview, live map, route planner, mission control, fleet, simulation, safety, destinations and statistics — with dark and light themes. Telemetry is simulated today.</p></div>
+    <div class="sub-head reveal"><h3>The NAVI app, built and tested</h3><p>An installable web app for visitors, a console for the operator and a bridge to ArduPilot. Everything runs in a clearly labelled demo mode until the drone is connected. 50 unit tests and 34 end-to-end checks pass.</p></div>
     <div class="grid g4">
-      <div class="card deliverable reveal"><code>navi_app.html</code><h4>Master dashboard</h4><p>Live map tracking, route planning, simulation controls and fleet management.</p></div>
-      <div class="card deliverable reveal"><code>navi_kiosk.html</code><h4>Visitor kiosk</h4><p>Touchscreen destination selection with the route and estimated walking time.</p></div>
-      <div class="card deliverable reveal"><code>navi_control.html</code><h4>Ground-station console</h4><p>Telemetry streaming and mission-script verification for the operator.</p></div>
-      <div class="card deliverable reveal"><code>navi_campus.html</code><h4>Campus visualisation</h4><p>The path graph, launch pads and geofence boundary on satellite imagery.</p></div>
+      <div class="card deliverable reveal"><code>app/index.html</code><h4>Visitor app</h4><p>Start point (GPS, a place or a map pin), destination, coverage check, live guidance and NAVI Drop. Installable, works offline.</p></div>
+      <div class="card deliverable reveal"><code>app/operator.html</code><h4>Operator console</h4><p>Approves guide and delivery requests, shows the aircraft and pad crews, and can recall a flight.</p></div>
+      <div class="card deliverable reveal"><code>app/server</code><h4>Mock ground station</h4><p>Simulates the drone, pads and battery swaps so the whole flow can be shown without hardware.</p></div>
+      <div class="card deliverable reveal"><code>app/bridge/navi_bridge.py</code><h4>MAVLink bridge</h4><p>Checked commands to ArduPilot; refuses unsafe targets and never arms without explicit permission.</p></div>
     </div>
-    <div class="shot-pair" style="margin-top:16px">
-      <figure class="shot reveal"><img src="assets/img/app-destinations.webp" alt="Screenshot of the NAVI application destinations page listing destinations with category, entrance node, nearest pad, distance and walking time" width="1600" height="897" loading="lazy"><figcaption><span>NAVI_APP · DESTINATIONS</span><span>Status: NO FIX · SIMULATION</span></figcaption></figure>
-      <figure class="shot reveal"><img src="assets/img/app-route-panel.webp" alt="Route panel: destination Gazebo, launch pad South Pad, distance 157 m, walking time 3 m 16 s, 9 nodes, 1 leg, estimated battery 29%" width="510" height="610" loading="lazy"><figcaption><span>ROUTE PANEL</span><span>Gazebo · 157 m · 1 leg</span></figcaption></figure>
+    <div class="shot-pair phones" style="margin-top:16px">
+      <figure class="shot reveal"><img src="assets/img/app-v1-home.webp" alt="NAVI visitor app home screen: campus map with pads, and choices to use my location, choose a place, pin on the map, or NAVI Drop" width="780" height="1688" loading="lazy"><figcaption><span>NAVI APP · HOME</span><span>Demo mode</span></figcaption></figure>
+      <figure class="shot reveal"><img src="assets/img/app-v1-route.webp" alt="Route from Gate Pad to Academic Block 1: 406 m walk, 100% planned drone-guided coverage, meets the 95% rule, with a Request Guide button" width="780" height="1688" loading="lazy"><figcaption><span>ROUTE · GATE PAD → ACADEMIC BLOCK 1</span><span>406 m · 100% guided</span></figcaption></figure>
     </div>
+    <div class="cta-row reveal" style="margin-top:16px"><a class="btn primary" href="app/">Open the visitor app ↗</a><a class="btn" href="app/operator.html">Operator console ↗</a></div>
 
     <div class="sub-head reveal" id="drop"><h3>NAVI Drop: small items, flown to you</h3><p>The same drone and app also deliver small items across campus. You order in the visitor app, the drone is loaded at the Central Pad, and it lands at the safe drop point nearest your phone. Simulated in the demo app today; every figure is an estimate until measured in flight.</p></div>
     <div class="journey reveal">
@@ -585,10 +587,10 @@
     <div class="grid g3">
       <div class="algo reveal"><b>Distance</b><p>Haversine computed at runtime, so editing a coordinate updates every distance, time and battery estimate.</p></div>
       <div class="algo reveal"><b>Routing</b><p>Dijkstra over the adjacency list, from the chosen pad to the destination’s nearest entrance, with a cost multiplier on roadways to prefer pedestrian footpaths.</p></div>
-      <div class="algo reveal"><b>Leg segmentation</b><p>Greedy accumulator: add segments until 350 m would be exceeded, then break at the last node.</p></div>
+      <div class="algo reveal"><b>Pad network</b><p>Generates entrance, gate and junction pads, then plans each route as relay legs of at most 350 m within one battery, and checks the 95% guided rule for all 1,580 routes.</p></div>
       <div class="algo reveal"><b>Geofence</b><p>Ray-casting point-in-polygon plus point-to-segment distance; a breach only beyond 40 m outside the boundary.</p></div>
       <div class="algo reveal"><b>Simulation</b><p>The visitor walks at 0.8 m/s, the drone paces to hold its lead, and six injected faults drive the safety state machine.</p></div>
-      <div class="algo reveal"><b>Telemetry interface</b><p>A provider abstraction: simulated today, with MAVLink, WebSocket or MQTT pluggable without UI changes. Missions export as JSON with provenance and OSM attribution.</p></div>
+      <div class="algo reveal"><b>MAVLink bridge</b><p>Turns app decisions into ArduPilot commands — take off, fly to, set speed, hold, return, land, open the box — and refuses targets outside the fence, beyond 500 m or above 30 m. 9 tests pass against a simulated autopilot.</p></div>
     </div>
 
     <div class="sub-head reveal"><h3>The human pacing controller</h3><p>Proposed logic, to be validated in ArduPilot SITL before any live trial. Progress is measured along the route, not as straight-line distance.</p></div>
@@ -625,10 +627,11 @@
 
     <div class="sub-head reveal"><h3>Still to build for the real aircraft</h3><p>Stated plainly, so a reviewer knows where the evidence ends.</p></div>
     <ul class="todo reveal">
-      <li>MAVLink link from the ground station to ArduPilot (pymavlink or MAVSDK), replacing simulated telemetry.</li>
+      <li>Run the MAVLink bridge (done, 9 tests against a simulated autopilot) in ArduPilot SITL, then on the real F405.</li>
       <li>The pacing controller running against real positions, tested first in ArduPilot SITL.</li>
       <li>Export of the 40 m-buffered campus fence and the pads into ArduPilot’s own fence and rally points.</li>
-      <li>Phone position intake over HTTPS, with filtering, snapping to the graph and hysteresis.</li>
+      <li>Phone position intake over HTTPS, with filtering, snapping to the graph and hysteresis, on real phones outdoors.</li>
+      <li>Ground inspection of the 45 proposed pad sites, and the SiK link for legs beyond Wi-Fi range.</li>
     </ul>
   </div>
 </section>
@@ -653,18 +656,18 @@
 
     <div class="sub-head reveal"><h3>Operational modes</h3><p>Suggested framing for reviews: <b>autonomous navigation, supervised operation.</b> The software autonomy is complete either way; unattended operation is a safety and permission stage, not a technical limitation.</p></div>
     <div class="grid g2">
-      <div class="card mode-card reveal"><span class="label">Phase 1 · now</span><h4>Supervised autonomy</h4><p>The aircraft flies the route itself. A team member walks with the visitor holding the FlySky RC transmitter, keeping the link short (20–30 m) and the aircraft in sight — ready for instant manual takeover. They do nothing unless something goes wrong.</p></div>
-      <div class="card mode-card p2 reveal"><span class="label">Phase 2 · later</span><h4>Unattended kiosk mode</h4><p>Fully remote, kiosk-dispatched operation over 433 MHz SiK telemetry. Batteries are swapped at the pads by a person. Enabled only after extensive supervised flight validation and formal written campus authorisation.</p></div>
+      <div class="card mode-card reveal"><span class="label">Phase 1 · now</span><h4>Supervised autonomy</h4><p>The aircraft flies the route itself. A team member walks with the visitor holding the FlySky RC transmitter, keeping the link short (within Wi-Fi telemetry range, about 50–100 m) and the aircraft in sight — ready for instant manual takeover. They do nothing unless something goes wrong.</p></div>
+      <div class="card mode-card p2 reveal"><span class="label">Phase 2 · later</span><h4>Unattended kiosk mode</h4><p>Fully remote, kiosk-dispatched operation over a 433 MHz SiK telemetry pair, added after the Rs 15k build. Batteries are swapped at the pads by a person. Enabled only after extensive supervised flight validation and formal written campus authorisation.</p></div>
     </div>
     <div class="card reveal" style="margin-top:16px">
-      <span class="label">Why the RC radio is worth Rs 3,500–4,500</span>
+      <span class="label">Why the RC radio is worth Rs 3,000–3,600</span>
       <ul class="reasons" style="margin-top:12px">
         <li><b>First flights and tuning.</b>Instant stick response while ArduPilot is tuned; a gamepad over telemetry lags by a few hundred milliseconds.</li>
         <li><b>A second, independent link.</b>If telemetry, the Wi-Fi bridge or the laptop fails, the radio still works.</li>
         <li><b>Instant takeover.</b>One switch changes from the NAVI route to position hold or full manual.</li>
         <li><b>Safe arming and a kill switch.</b>Instead of clicking on a laptop near spinning propellers.</li>
         <li><b>ArduPilot expects one.</b>By default it will not arm without an RC link.</li>
-        <li><b>Insurance at the kiosk.</b>After testing, it stays at the kiosk for unattended operation.</li>
+        <li><b>Insurance at the pad.</b>After testing, it stays with the operator for unattended operation.</li>
       </ul>
     </div>
   </div>
@@ -680,7 +683,7 @@
     </div>
     <div class="phases reveal" id="phases"></div>
     <div class="phase-progress reveal" aria-hidden="true"><i></i></div>
-    <p class="fine reveal" style="margin-top:8px">Status as of 12 October 2026: Phase 0 under way — order the F450 kit, shortlist the flight controller, collect contributions, request written campus permission and install ArduPilot SITL.</p>
+    <p class="fine reveal" style="margin-top:8px">Status as of December 2026 (30% review): the visitor app, operator console, NAVI Drop and MAVLink bridge are built and tested in demo mode; the F450 kit is bought and on the 12-stage build checklist. Next: buy the flight electronics, assemble with props off, then first flights and a timed hover.</p>
 
     <div class="sub-head reveal"><h3>Measurements outstanding</h3><p>Every estimate on this site names the measurement that replaces it.</p></div>
     <div class="table-wrap reveal"><table class="data"><thead><tr><th>#</th><th>Measurement</th><th>Why it matters</th></tr></thead><tbody id="meas-body"></tbody></table></div>
@@ -729,8 +732,8 @@
     <div class="inst reveal">
       <div><span class="label">Institution</span><b>Vellore Institute of Technology, Chennai</b></div>
       <div><span class="label">Project type</span><b>Interdisciplinary</b></div>
-      <div><span class="label">Budget</span><b>Rs 25,000 · 5 × Rs 5,000</b></div>
-      <div><span class="label">Milestone</span><b>20% review · design &amp; simulation</b></div>
+      <div><span class="label">Budget</span><b>Rs 15,000 build target · self-funded</b></div>
+      <div><span class="label">Milestone</span><b>30% review · app built, airframe bought</b></div>
     </div>
 
     <div class="sub-head reveal"><h3>Questions reviewers ask</h3><p>The pattern for every answer: name the uncertainty, state the measurement that resolves it, and the safe default until then.</p></div>
@@ -762,7 +765,7 @@
   <div class="modal-head"><span id="sources-title">NAVI / DESIGN BASIS &amp; SOURCES</span><button class="btn sm" id="close-sources" aria-label="Close dialog">✕</button></div>
   <div class="modal-body">
     <h3>What this site is</h3>
-    <p>A showcase of NAVI at its 20% review milestone. The campus graph, routing, pad coverage and geofence results are computed from real data. The hardware is a planned, self-funded build that has not yet flown; telemetry on this page is simulated, and endurance, budget and positioning figures are planning estimates.</p>
+    <p>A showcase of NAVI at its 30% review milestone. The campus graph, routing, pad coverage and geofence results are computed from real data. The hardware is a planned, self-funded build that has not yet flown; telemetry on this page is simulated, and endurance, budget and positioning figures are planning estimates.</p>
     <h3>Data</h3>
     <ul>
       <li><b>Path graph:</b> VIT Chennai wayfinder routing data — 278 waypoints with coordinates, connection lists, 36 building entrances and one-way road constraints. Two nodes with blank coordinates were rebuilt from the file’s local metre grid; 17 off-campus nodes were removed, leaving 260.</li>
@@ -771,6 +774,8 @@
     </ul>
     <h3>Project documents in this repository</h3>
     <ul class="doc-list">
+      <li><a href="NAVI_30_Percent_Review.pptx">NAVI_30_Percent_Review.pptx</a> — 30% review deck (13 slides, speaker notes)</li>
+      <li><a href="app/">app/</a> — NAVI visitor app, <a href="app/operator.html">operator console</a>, <a href="app/docs/coverage-report.md">coverage report</a> and <a href="app/bridge/README.md">MAVLink bridge</a></li>
       <li><a href="NAVI_20_Percent_Review_Animated_3-2.pptx">NAVI_20_Percent_Review_Animated_3-2.pptx</a> — 20% review deck (18 slides + backup)</li>
       <li><a href="NAVI_ReviewPPT.pptx">NAVI_ReviewPPT.pptx</a> — review presentation</li>
       <li><a href="NAVI_Speaker_Notes_15min.pdf">NAVI_Speaker_Notes_15min.pdf</a> — 15-minute speaker notes</li>

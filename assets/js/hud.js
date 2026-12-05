@@ -89,7 +89,7 @@ function reset() {
 function start() {
   S.phase = 'PREFLIGHT'; S.timers.pre = 0;
   log('Waypoints whitelisted (all surveyed nodes) · geofence check passed', 'ok');
-  log('Mission uploaded over MAVLink · SiK 433 MHz');
+  log('Mission uploaded over MAVLink · Wi-Fi telemetry');
   paintControls();
 }
 
@@ -109,7 +109,7 @@ function inject(id) {
     case 'delay': log(on ? 'Injected: visitor slows to 0.4 m/s' : 'Visitor back to 0.8 m/s', on ? 'w' : 'ok'); break;
     case 'stale': log(on ? 'Injected: phone stops reporting (screen locked)' : 'Phone position samples resumed', on ? 'w' : 'ok'); if (on) S.timers.staleSince = S.t; break;
     case 'gps': log(on ? 'Injected: GPS fix lost — EKF variance rising' : 'GPS 3D fix restored', on ? 'e' : 'ok'); S.timers.gpsSince = S.t; break;
-    case 'telem': log(on ? 'Injected: SiK telemetry link lost' : 'Telemetry link restored', on ? 'e' : 'ok'); S.timers.telemSince = S.t; break;
+    case 'telem': log(on ? 'Injected: telemetry link lost' : 'Telemetry link restored', on ? 'e' : 'ok'); S.timers.telemSince = S.t; break;
     case 'rc': log(on ? 'Injected: RC link lost (FS-i6X out of range)' : 'RC link restored', on ? 'e' : 'ok'); break;
     case 'manual': log(on ? 'Operator takeover — switch to MANUAL' : 'Operator hands back to NAVI', on ? 'w' : 'ok'); break;
     case 'batt': {
@@ -397,7 +397,7 @@ function paint(force) {
   $$('.sats i', gps).forEach((el, i) => el.classList.toggle('on', i < Math.round(S.sats)));
   const link = $('#g-link');
   $('.val', link).innerHTML = `${Math.round(S.linkQ)}<small>%</small>`;
-  $('.sub', link).textContent = `SiK ${S.faults.telem ? 'LOST' : 'ok'} · RC ${S.faults.rc ? 'LOST' : 'ok'}`;
+  $('.sub', link).textContent = `Telem ${S.faults.telem ? 'LOST' : 'ok'} · RC ${S.faults.rc ? 'LOST' : 'ok'}`;
   $('.bar i', link).style.width = S.linkQ + '%';
   $('.bar i', link).style.background = S.faults.telem ? 'var(--red)' : 'var(--mint)';
 

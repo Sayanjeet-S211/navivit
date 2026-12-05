@@ -18,9 +18,9 @@ function renderHardware() {
     const link = r.part ? `<button class="row-link" data-part="${r.part}" aria-label="View ${esc(r.item)} in 3D">VIEW IN 3D →</button>` : '';
     return `<tr><td><b>${esc(r.sub)}</b></td><td>${esc(r.item)}</td><td><small style="margin:0">${esc(r.role)}</small></td><td class="num">${cost}</td><td>${link}</td></tr>`;
   }).join('');
-  $('#bom-total').innerHTML = `${rupeeRange(lo, hi)}<small style="font-weight:400">excl. charger, wiring, legs, 2nd pack</small>`;
+  $('#bom-total').innerHTML = `${rupeeRange(lo, hi)}<small style="font-weight:400">charger and wiring included; spare props and tall legs optional</small>`;
 
-  const max = 32000, pct = v => (v / max * 100).toFixed(2) + '%';
+  const max = 22000, pct = v => (v / max * 100).toFixed(2) + '%';
   const rows = BUDGET.configs.map(c => `
     <div class="bchart-row">
       <div class="nm">${esc(c.name)}<small>${esc(c.sub)} · ${rupeeRange(c.lo, c.hi)}</small></div>
@@ -30,9 +30,9 @@ function renderHardware() {
         <div class="bchart-pool" style="left:${pct(BUDGET.pool)}"></div>
       </div>
     </div>`).join('');
-  const ticks = [0, 5000, 10000, 15000, 20000, 25000, 30000].map(v => `<span style="left:${pct(v)}">${v ? (v / 1000) + 'k' : '0'}</span>`).join('');
+  const ticks = [0, 5000, 10000, 15000, 20000].map(v => `<span style="left:${pct(v)}">${v ? (v / 1000) + 'k' : '0'}</span>`).join('');
   $('#budget-chart').innerHTML = rows + `<div class="bchart-axis">${ticks}</div>` +
-    `<p class="fine" style="margin:14px 0 0">At mid prices the supervised build lands near <b class="gold">Rs 20,000</b> and the unattended-capable build near <b class="gold">Rs 23,500</b> — inside the pool, but the high end of both ranges is not. Hence staged buying and a reserve.</p>`;
+    `<p class="fine" style="margin:14px 0 0">At mid prices the full flying build lands near <b class="gold">Rs 14,850</b>, inside the Rs 15,000 target; the F450 kit (Rs 4,496) is already bought. Adding the SiK pair later for long-range telemetry takes it to about <b class="gold">Rs 18,000</b>.</p>`;
 
   $('#stage-list').innerHTML = BUDGET.stages.map(s => `<li><b>${esc(s.name)}</b><span>${esc(s.range)}</span><small>${esc(s.items)}</small></li>`).join('');
   $('#decisions').innerHTML = DECISIONS.map((d, i) => `<div class="card reveal"><span class="label">D${i + 1}</span><h4 style="margin-top:10px">${esc(d.k)}</h4><p>${esc(d.v)}</p></div>`).join('');
