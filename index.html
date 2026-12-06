@@ -8,14 +8,11 @@
 <meta name="theme-color" content="#0b141a">
 <meta property="og:title" content="NAVI · Navigation Assistant for Visitor Interaction">
 <meta property="og:description" content="An autonomous micro aerial vehicle that leads campus visitors to their destination. VIT Chennai · SMEC · SENSE · SCOPE.">
-<meta property="og:image" content="assets/img/og.jpg">
+<meta property="og:image" content="https://sayanjeet-s211.github.io/navivit/assets/img/delivery-hero.webp">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='4' width='52' height='56' rx='6' fill='%230b141a' stroke='%2395e5c9' stroke-width='3'/%3E%3Ctext x='32' y='45' font-family='Georgia' font-size='34' text-anchor='middle' fill='%2395e5c9'%3EN%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="assets/img/cad-iso.webp" as="image" type="image/webp">
+<link rel="preload" href="assets/img/delivery-hero.webp" as="image" type="image/webp">
 <link rel="stylesheet" href="assets/css/site.css">
-<script type="importmap">
-{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
-</script>
 </head>
 <body>
 <a class="sr-only" href="#concept">Skip to content</a>
@@ -43,7 +40,7 @@
 <!-- ================= HERO ================= -->
 <section class="hero" id="top" data-tour="Overview">
   <div class="ribbon">
-    <span><i class="status-dot"></i>N01 / 30% REVIEW · APP BUILT · AIRFRAME BOUGHT</span>
+    <span><i class="status-dot"></i>DELIVERY CAD UPDATE · VISITOR APP DEMO</span>
     <span class="hide-sm">VIT CHENNAI · SMEC · SENSE · SCOPE</span>
     <button type="button" data-open-sources>Design basis &amp; sources ↗</button>
   </div>
@@ -51,27 +48,23 @@
     <div class="hero-copy">
       <span class="eyebrow">Autonomous campus guidance quadcopter</span>
       <h1>A guide you simply <em>follow.</em></h1>
-      <p class="lead">NAVI computes a route over the surveyed campus path graph, takes off from a launch pad, flies ahead of the visitor at a safe lead distance, waits when they fall behind, and lands at a pad near their destination.</p>
+      <p class="lead">NAVI’s demo plans a route across VIT Chennai and simulates a drone leading a visitor to their destination. The F450 delivery design adds a parcel bay for handoff after landing.</p>
       <div class="cta-row">
-        <a class="btn primary" href="#airframe">Inspect the airframe ↓</a>
+        <a class="btn primary" href="#airframe">Explore the delivery model ↓</a>
         <a class="btn" href="#telemetry">Run the pacing simulation</a>
         <a class="btn" href="app/">Open the visitor app (demo)</a>
       </div>
       <dl class="hero-stats">
         <div><dd>36</dd><dt>Destinations</dt></div>
         <div><dd>45</dd><dt>Proposed pads</dt></div>
-        <div><dd>350<small>m</small></dd><dt>Max leg</dt></div>
-        <div><dd>≈15<small>m</small></dd><dt>Lead distance</dt></div>
-        <div><dd>₹15k</dd><dt>Build target</dt></div>
+        <div><dd>350<small>m</small></dd><dt>Demo leg limit</dt></div>
+        <div><dd>≈15<small>m</small></dd><dt>Lead target</dt></div>
+        <div><dd>₹15k</dd><dt>Early build target</dt></div>
       </dl>
     </div>
-    <figure class="hero-visual">
-      <img src="assets/img/cad-iso.webp" alt="Render of the NAVI F450 quadcopter design model: red front arms, orange front propellers, GPS mast and under-slung blue battery" width="1600" height="900" fetchpriority="high">
-      <div class="callout" style="left:44.6%;top:9%"><i></i><span>NEO-M8N GPS <b>+ compass mast</b></span></div>
-      <div class="callout left" style="left:44%;top:35%"><i></i><span>F405 · <b>ArduPilot</b></span></div>
-      <div class="callout" style="left:83%;top:36.8%"><i></i><span>1045 <b>· 254 mm</b></span></div>
-      <div class="callout" style="left:50.5%;top:51.5%"><i></i><span>3S <b>2200 mAh</b></span></div>
-      <figcaption>DESIGN MODEL · NOMINAL F450 LAYOUT · NOT A PHOTOGRAPH</figcaption>
+    <figure class="hero-visual delivery-hero">
+      <img src="assets/img/delivery-hero.webp" alt="CAD render of the F450 with red front arms, tall skids and an underbody parcel enclosure" width="1250" height="736" fetchpriority="high">
+      <figcaption>F450 DELIVERY ASSEMBLY · CAD RENDER</figcaption>
     </figure>
   </div>
 </section>
@@ -136,7 +129,7 @@
         <ul class="scope-list out">
           <li>Indoor flight; night or bad-weather operation</li>
           <li>Simultaneous multi-visitor guidance</li>
-          <li>Autonomous charging docks; payloads over 300 g (NAVI Drop carries small items only)</li>
+          <li>Autonomous charging docks and verified parcel-carrying flights</li>
           <li>Live obstacle detection and dynamic re-routing</li>
         </ul>
       </div>
@@ -161,127 +154,101 @@
   <div class="wrap">
     <div class="sec-head reveal">
       <span class="eyebrow">02 — Airframe</span>
-      <h2>Built to be <em>understood.</em></h2>
-      <p class="lead">An F450 quadcopter on an open ArduPilot stack, modelled part by part. Scroll to inspect it layer by layer — then take it apart yourself.</p>
+      <h2>Inside the <em>F450 delivery build.</em></h2>
+      <p class="lead">Explore the delivery assembly from the team’s Fusion STEP exports. The top deck carries the battery and the fixed parcel enclosure sits between the tall skids.</p>
     </div>
 
-    <div class="scrolly" id="scrolly">
-      <div class="scrolly-stage">
-        <div class="stage-box" id="scrolly-box">
-          <canvas id="scrolly-canvas" role="img" aria-label="3D design model of the NAVI quadcopter. The camera moves as you scroll through the chapters."></canvas>
-          <div class="stage-hud"><span>INSPECTION · <b id="sc-count">01 / 07</b></span><span id="sc-layer">ASSEMBLED</span></div>
-          <div class="stage-foot"><span class="chapter-dots" id="sc-dots" aria-hidden="true"></span><span>DESIGN MODEL · NOT A PHOTOGRAPH</span></div>
-          <div class="loading" id="sc-loading"><div>LOADING CAD MODEL<div class="bar"><i></i></div></div></div>
+    <div class="delivery-lab" id="atelier">
+      <div class="delivery-top">
+        <div><h3>Assembly explorer</h3><p class="fine">Drag to rotate. Select a part to highlight it.</p></div>
+        <div class="delivery-buttons" role="group" aria-label="Assembly presets">
+          <button type="button" class="btn sm" data-preset="assembly" aria-pressed="true">Assembled</button>
+          <button type="button" class="btn sm" data-preset="exploded" aria-pressed="false">Exploded</button>
+          <button type="button" class="btn sm" data-preset="cargo" aria-pressed="false">Parcel bay</button>
+          <button type="button" class="btn sm" data-preset="motors" aria-pressed="false">Motor layout</button>
         </div>
       </div>
-      <div class="scrolly-steps">
-        <div class="chapter" data-chapter="0"><div class="chapter-card">
-          <span class="label"><span>01 · Assembled</span><span>54 bodies</span></span>
-          <h3>The design model</h3>
-          <p>An F450 airframe with a 450 mm wheelbase, flown by open ArduPilot firmware. Every part is an off-the-shelf component the team can buy, wire and replace.</p>
-          <ul><li>+X forward: red arms, orange propellers; Z up</li><li>Five subsystem layers, fourteen components</li><li>Nominal geometry — kit bought, assembly under way</li></ul>
-        </div></div>
-        <div class="chapter" data-chapter="1"><div class="chapter-card">
-          <span class="label"><span><i class="layer-key" style="background:#b9ccd1"></i>02 · Structural</span><span>L1</span></span>
-          <h3>A frame that is also a power board</h3>
-          <p>Glass-fibre plates sandwich the four arms. The bottom plate doubles as the power distribution board — its copper traces carry battery current to each ESC. Tall legs lift the under-slung battery clear of the pad.</p>
-          <ul><li>Top plate 116 mm · bottom plate / PDB 140 mm</li><li>Landing gear 150 mm below the bottom plate</li><li>Frame kit bought at Rs 4,496</li></ul>
-        </div></div>
-        <div class="chapter" data-chapter="2"><div class="chapter-card">
-          <span class="label"><span><i class="layer-key" style="background:#edc18a"></i>03 · Propulsion</span><span>L2</span></span>
-          <h3>Four motors, four ESCs, one thrust budget</h3>
-          <p>A2212 1000KV motors swing 10-inch 1045 propellers on 3S. Each motor has its own SimonK 30A ESC under the arm, driven by plain PWM from the flight controller.</p>
-          <ul><li>Quad X: M1 front-right · M2 rear-left · M3 front-left · M4 rear-right</li><li>Orange props mark the front for the safety operator</li><li>A spare motor is budgeted (Rs 479)</li></ul>
-        </div></div>
-        <div class="chapter" data-chapter="3"><div class="chapter-card">
-          <span class="label"><span><i class="layer-key" style="background:#95e5c9"></i>04 · Avionics</span><span>L3</span></span>
-          <h3>The brain floats on rubber</h3>
-          <p>The F405 flight controller sits at the centre of mass on four M3 anti-vibration grommets. Keeping motor vibration out of the IMU is what keeps the EKF’s position estimate trustworthy.</p>
-          <ul><li>Official ArduPilot firmware; barometer; 3+ UARTs</li><li>30.5 mm mounting pattern · forward arrow to +X</li><li>No companion computer on board</li></ul>
-        </div></div>
-        <div class="chapter" data-chapter="4"><div class="chapter-card">
-          <span class="label"><span><i class="layer-key" style="background:#8ec5ec"></i>05 · Sensor mast &amp; telemetry</span><span>L4</span></span>
-          <h3>A compass that reads the earth, not the aircraft</h3>
-          <p>The GPS/compass puck stands 95 mm up a mast, away from PDB current and motor wiring. Beside it: the telemetry radio for MAVLink (an ESP-01 Wi-Fi bridge first, a 433 MHz SiK pair later), and the iA6B receiver for the independent RC link.</p>
-          <ul><li>Standard GPS: 2.5–5 m, compensated by a 15 m lead</li><li>MAVLink 2 over ESP-01 Wi-Fi now, SiK 433 MHz later</li><li>FlySky iBUS for instant manual takeover</li></ul>
-        </div></div>
-        <div class="chapter" data-chapter="5"><div class="chapter-card">
-          <span class="label"><span><i class="layer-key" style="background:#f0a586"></i>06 · Power bay</span><span>L5</span></span>
-          <h3>Every minute is budgeted</h3>
-          <p>A 3S 2200 mAh LiPo hangs centrally under the frame on two straps. The power module between battery and PDB feeds the FC a clean 5 V and reports voltage and current for the low-battery failsafe.</p>
-          <ul><li>Estimated 10–13 min hover — to be measured</li><li>25% reserve held back for return-to-launch</li><li>XT60 throughout</li></ul>
-        </div></div>
-        <div class="chapter" data-chapter="6"><div class="chapter-card">
-          <span class="label"><span>07 · Exploded</span><span>100%</span></span>
-          <h3>Now take it apart yourself</h3>
-          <p>The explosion follows the per-part vectors in the team’s exploded CAD model. Below, every part is clickable, every layer can be isolated, and every hotspot carries specs, wiring and budget.</p>
-          <p style="margin:16px 0 0"><a class="btn primary" href="#atelier-anchor">Open the atelier ↓</a></p>
-        </div></div>
-      </div>
-    </div>
-
-    <div class="sub-head reveal" id="atelier-anchor">
-      <h3>The atelier: explode, isolate, inspect.</h3>
-      <p>Drag the slider to separate the assembly along its CAD-defined axes. Toggle subsystem layers, click a numbered hotspot, or pick a part to read its specification, wiring and budget line.</p>
-    </div>
-    <div class="atelier reveal" id="atelier">
-      <aside class="parts-panel" aria-label="Assembly layers and parts">
-        <div class="side-heading"><span>THE ASSEMBLY</span><span id="part-count">14 parts</span></div>
-        <p class="micro">Select a part to inspect it. Hide a layer to see what it hides.</p>
-        <div id="layer-list"></div>
-      </aside>
-      <div class="stage-col">
-        <div class="atelier-stage" id="atelier-stage">
-          <canvas id="atelier-canvas" aria-label="Interactive 3D model of the NAVI F450. Drag to orbit, scroll or pinch to zoom; use the camera buttons for fixed views."></canvas>
-          <div class="overlay" id="atelier-overlay"></div>
-          <div class="stage-title"><span class="eyebrow" id="at-eyebrow">DESIGN MODEL · NOMINAL GEOMETRY</span><h4 id="at-title">Take it apart.</h4><p id="at-sub">Drag to orbit · scroll to zoom · click a marker</p></div>
-          <div class="camera-tools" role="group" aria-label="Camera views">
-            <button class="camera active" data-view="iso">ISO</button>
-            <button class="camera" data-view="top">TOP</button>
-            <button class="camera" data-view="front">FRONT</button>
-            <button class="camera" data-view="side">SIDE</button>
+      <div class="delivery-grid">
+        <div class="delivery-view">
+          <div class="delivery-stage" id="delivery-stage">
+            <img src="assets/img/delivery-hero.webp" alt="CAD render of the assembled F450 delivery quadcopter" width="1250" height="736" loading="lazy">
+            <canvas id="delivery-canvas" tabindex="0" aria-label="Interactive CAD view. Use arrow keys to rotate, plus and minus to zoom."></canvas>
+            <div id="delivery-motor-overlay" aria-hidden="true" hidden>
+              <span data-marker="M1">M1 ↺</span><span data-marker="M2">M2 ↺</span>
+              <span data-marker="M3">M3 ↻</span><span data-marker="M4">M4 ↻</span>
+            </div>
+            <p class="delivery-status" id="delivery-status" role="status">Loading CAD mesh…</p>
           </div>
-          <div class="stage-caption"><span id="at-caption">ASSEMBLED · ALL LAYERS</span><span>+X FORWARD · Z UP · mm</span></div>
-          <div class="loading" id="at-loading"><div>LOADING CAD MODEL<div class="bar"><i></i></div></div></div>
-        </div>
-        <div class="stage-controls">
-          <div class="explode-control"><label for="explode">ASSEMBLY SEPARATION <output id="explode-value" for="explode">0%</output></label><input id="explode" type="range" min="0" max="100" value="0" step="1"></div>
-          <div class="view-tools">
-            <button class="btn" id="tg-hotspots" aria-pressed="true">Hotspots</button>
-            <button class="btn" id="tg-dims" aria-pressed="false">Dimensions</button>
-            <button class="btn" id="tg-colors" aria-pressed="false">Layer colours</button>
-            <button class="btn" id="tg-spin" aria-pressed="false">Spin props</button>
-            <button class="btn" id="tg-orbit" aria-pressed="false">Orbit</button>
-            <button class="btn" id="at-reset">Reset</button>
+          <div class="delivery-controls">
+            <div class="explode-control">
+              <label for="explode">Assembly separation <output id="explode-value" for="explode">0%</output></label>
+              <input id="explode" type="range" min="0" max="100" value="0" step="1" aria-label="Assembly separation">
+            </div>
+            <div class="delivery-buttons" role="group" aria-label="Camera controls">
+              <button type="button" class="btn sm" data-view="iso" aria-pressed="true">Iso</button>
+              <button type="button" class="btn sm" data-view="top" aria-pressed="false">Top</button>
+              <button type="button" class="btn sm" data-view="front" aria-pressed="false">Front</button>
+              <button type="button" class="btn sm" data-view="side" aria-pressed="false">Side</button>
+              <button type="button" class="btn sm" data-zoom="out" aria-label="Zoom out">−</button>
+              <button type="button" class="btn sm" data-zoom="in" aria-label="Zoom in">+</button>
+            </div>
           </div>
         </div>
-        <div class="scene-footer"><span><b>450</b> mm wheelbase</span><span><b>254</b> mm props</span><span><b>150</b> mm gear</span><span>Explode vectors from <span class="mono">navi_f450_exploded.glb</span></span></div>
+        <aside class="delivery-inspector" aria-label="Part inspector">
+          <label for="delivery-part">Catalog part</label>
+          <select id="delivery-part"><option value="">Entire assembly</option></select>
+          <div id="delivery-part-detail" aria-live="polite">
+            <h4>F450 delivery assembly</h4>
+            <p>Choose a part by catalog ID or click it on the model.</p>
+          </div>
+          <label class="delivery-isolate"><input type="checkbox" id="delivery-isolate" disabled> Isolate selected part</label>
+          <div class="delivery-buttons">
+            <button type="button" class="btn sm" id="delivery-pin" disabled>Remove transit pin</button>
+            <button type="button" class="btn sm" id="delivery-door" aria-pressed="false" disabled>Open door</button>
+          </div>
+          <p id="delivery-handoff-status" class="fine">Parcel bay mode previews the latch and door on the ground.</p>
+        </aside>
       </div>
-      <aside class="inspector" id="inspector" aria-live="polite"></aside>
     </div>
 
     <div class="cad-meta reveal">
-      <div><span class="label">Wheelbase</span><b>450 mm</b><small>Motor-to-motor diagonal · nominal F450</small></div>
-      <div><span class="label">Propeller</span><b>254 mm</b><small>1045 · 10 × 4.5 in</small></div>
-      <div><span class="label">Landing gear</span><b>150 mm</b><small>Below bottom plate · clearance to measure</small></div>
-      <div><span class="label">Battery block</span><b>138 × 43 × 25</b><small>mm · approximate, exact pack pending</small></div>
+      <div><span class="label">Wheelbase</span><b>450 mm</b><small>Diagonal motor spacing</small></div>
+      <div><span class="label">Skid height</span><b>150 mm</b><small>Ground to lower deck underside</small></div>
+      <div><span class="label">Box clearance</span><b>62 mm</b><small>Unloaded CAD on level ground</small></div>
+      <div><span class="label">Box body</span><b>150 × 100 × 80 mm</b><small>External dimensions</small></div>
     </div>
-    <div class="sub-head reveal"><h3>The drawing set</h3><p>Renders exported from the team’s parametric CadQuery model (<span class="mono">navi_drone.py</span>). Every dimension is a nominal value for the planned parts, not a measurement.</p></div>
-    <div class="drawings reveal">
-      <figure class="drawing wide dark"><img src="assets/img/cad-exploded.webp" alt="Exploded render: propellers, motors, GPS mast and avionics above the plates; ESCs, battery and landing gear below" width="1600" height="900" loading="lazy"><figcaption><span>EXPLODED</span><span>Offsets: props +200 · motors +125 · avionics +75 · top +40 · ESC −30 · bottom −45 · battery −105 · gear −175 mm</span></figcaption></figure>
-      <figure class="drawing"><img src="assets/img/cad-front.webp" alt="Front orthographic view of the NAVI design model" width="1200" height="675" loading="lazy"><figcaption><span>FRONT</span><span>+X toward viewer</span></figcaption></figure>
-      <figure class="drawing"><img src="assets/img/cad-side.webp" alt="Side orthographic view showing the GPS mast, battery and 150 mm landing gear" width="1200" height="675" loading="lazy"><figcaption><span>SIDE</span><span>Mast 95 mm · gear 150 mm</span></figcaption></figure>
-      <figure class="drawing"><img src="assets/img/cad-top.webp" alt="Top orthographic view showing the 450 mm wheelbase and four 1045 propellers" width="1200" height="675" loading="lazy"><figcaption><span>TOP</span><span>450 mm wheelbase</span></figcaption></figure>
+
+    <div class="delivery-evidence">
+      <article class="card reveal">
+        <h3>Will it fit?</h3>
+        <p class="fine">Compare a parcel with the outer box dimensions. The walls, hinge and servo use part of this space.</p>
+        <form id="parcel-fit">
+          <div class="delivery-dim-inputs">
+            <label>Length (mm)<input name="length" type="number" min="1" step="any" value="120" required></label>
+            <label>Width (mm)<input name="width" type="number" min="1" step="any" value="80" required></label>
+            <label>Height (mm)<input name="height" type="number" min="1" step="any" value="60" required></label>
+          </div>
+          <output id="parcel-result" aria-live="polite"></output>
+        </form>
+      </article>
+      <article class="card reveal">
+        <h3>Three radio links</h3>
+        <dl class="delivery-links">
+          <div><dt>SiK</dt><dd>Flight telemetry to the ground station</dd></div>
+          <div><dt>ESP-01</dt><dd>Proposed local Wi-Fi for the handoff app</dd></div>
+          <div><dt>FlySky</dt><dd>Manual RC control</dd></div>
+        </dl>
+        <p class="fine">Link range and simultaneous operation are pending integration tests.</p>
+      </article>
     </div>
-    <div class="downloads reveal">
-      <a class="btn" href="navi_f450.step" download>↓ STEP <span class="muted">assembled · 1.9 MB</span></a>
-      <a class="btn" href="navi_f450_exploded.step" download>↓ STEP <span class="muted">exploded · 1.9 MB</span></a>
-      <a class="btn" href="navi_f450.stl" download>↓ STL <span class="muted">4.4 MB</span></a>
-      <a class="btn" href="navi_f450.glb" download>↓ GLB <span class="muted">assembled · 2.2 MB</span></a>
-      <a class="btn" href="navi_f450_exploded.glb" download>↓ GLB <span class="muted">exploded · 2.2 MB</span></a>
-      <a class="btn" href="navi_drone.py">navi_drone.py <span class="muted">CadQuery source</span></a>
-    </div>
-    <p class="fine reveal" style="margin-top:10px">Millimetres · +X forward · Z up · origin at the frame centre, top of the bottom plate. Nominal component geometry and proposed layout; physical assembly and dimensional verification pending.</p>
+    <details class="disclose reveal">
+      <summary>Delivery CAD views and source references</summary>
+      <div class="delivery-evidence">
+        <figure class="drawing"><img src="assets/img/delivery-exploded.webp" alt="Exploded CAD render showing the F450 propulsion, avionics, parcel box and skids" width="1077" height="850" loading="lazy"><figcaption>Exploded assembly</figcaption></figure>
+        <figure class="drawing"><img src="assets/img/delivery-clearance.webp" alt="CAD detail of the front access door and parcel box above the skid plane" width="1073" height="850" loading="lazy"><figcaption>Parcel bay and ground clearance</figcaption></figure>
+      </div>
+      <p class="fine">Geometry and separation vectors come from the assembled and exploded Fusion STEP exports. Dimensions describe the CAD on rigid, level ground. Physical fit, loaded balance, thrust margin and endurance are pending measurement.</p>
+    </details>
   </div>
 </section>
 
@@ -290,62 +257,20 @@
   <div class="wrap">
     <div class="sec-head reveal">
       <span class="eyebrow">03 — Hardware</span>
-      <h2>Off the shelf, <em>by choice.</em></h2>
-      <p class="lead">A budget-conscious, open-source ArduPilot flight stack on an F450 airframe. The test for every component: if ArduPilot cannot be flashed onto it, or it cannot be commanded over MAVLink, it cannot be NAVI.</p>
+      <h2>Delivery hardware <em>and procurement.</em></h2>
+      <p class="lead">The delivery catalog pairs the F450 kit with a BotWing F405, a MicoAir GNSS module, a top-mounted 3S 3300 mAh pack, and four additional cargo assemblies.</p>
     </div>
-
     <div class="table-wrap reveal">
-      <table class="data" id="bom">
-        <thead><tr><th>Subsystem</th><th>Component specification</th><th>Role &amp; technical rationale</th><th class="num">Estimated cost</th><th><span class="sr-only">Model</span></th></tr></thead>
+      <table class="data">
+        <thead><tr><th scope="col">Subsystem</th><th scope="col">Component</th><th scope="col">Quantity and status</th><th scope="col">Model</th></tr></thead>
         <tbody id="bom-body"></tbody>
-        <tfoot><tr><td colspan="3">Flight hardware above, at the low and high end of each range</td><td class="num" id="bom-total"></td><td></td></tr></tfoot>
       </table>
     </div>
-    <p class="fine reveal" style="margin-top:10px">Prices are planning estimates from Indian hobby stores (Robu, Robocraze, Amazon and similar). The F450 kit has been bought (Rs 4,496, Robocraze); every other price must be rechecked before ordering.</p>
-
-    <div class="budget">
-      <div class="card reveal">
-        <span class="label">Budget against the target</span>
-        <div class="budget-number">Rs 15,000</div>
-        <p class="fine" style="margin:0">Self-funded. The Rs 15k plan keeps full flight performance; only telemetry range drops (ESP-01 Wi-Fi, about 50–100 m) until a SiK pair is added.</p>
-        <div class="budget-chart" id="budget-chart"></div>
-        <div class="legend"><span><i style="background:rgba(237,193,138,.5);border:1px solid #b7976b"></i>Estimated range</span><span><i style="background:var(--gold)"></i>At mid prices</span><span><i style="border-left:2px dashed var(--mint);width:2px;border-radius:0"></i>Rs 15,000 target</span></div>
-      </div>
-      <div class="card reveal">
-        <span class="label">Buy in stages</span>
-        <ul class="stage-list" id="stage-list" style="margin-top:8px"></ul>
-      </div>
-    </div>
-
-    <div class="sub-head reveal"><h3>The parts, as sold</h3><p>Vendor reference images of the planned components. They are not photographs of the team’s hardware, and mismatches are flagged.</p></div>
-    <div class="refs reveal">
-      <figure class="ref"><img src="assets/img/ref-frame.webp" alt="F450 frame kit vendor image" width="640" height="642" loading="lazy"><figcaption><b>F450 kit</b><span>Frame, 4 motors, 4 separate ESCs, props · Rs 4,496</span><em>Bought</em></figcaption></figure>
-      <figure class="ref"><img src="assets/img/ref-flightcontroller.webp" alt="SpeedyBee F405 V3 flight controller stack vendor image" width="640" height="608" loading="lazy"><figcaption><b>F405 V3 flight controller</b><span>Buy the FC only</span><em>4-in-1 ESC shown in photo: reference only</em></figcaption></figure>
-      <figure class="ref"><img src="assets/img/ref-gps.webp" alt="NEO-M8N GPS with compass vendor image" width="640" height="603" loading="lazy"><figcaption><b>NEO-M8N GPS + compass</b><span>Mounted on the mast</span></figcaption></figure>
-      <figure class="ref"><img src="assets/img/ref-battery.webp" alt="3S LiPo battery vendor image" width="640" height="635" loading="lazy"><figcaption><b>3S LiPo</b><span>Planned: 2200 mAh (3300 mAh optional)</span><em>Final pack must use XT60</em></figcaption></figure>
-      <figure class="ref"><img src="assets/img/ref-b6ac.webp" alt="Balance charger vendor image" width="640" height="584" loading="lazy"><figcaption><b>Balance charger</b><span>B3 or B6 class · to buy</span></figcaption></figure>
-      <figure class="ref"><img src="assets/img/ref-esp32.webp" alt="ESP32 DevKit vendor image" width="640" height="567" loading="lazy"><figcaption><b>ESP32 / ESP-01</b><span>ESP-01 Wi-Fi telemetry bridge · ESP32 for the ground robot</span></figcaption></figure>
-    </div>
-
-    <div class="sub-head reveal"><h3>Key hardware decisions</h3><p>Each choice trades capability for cost, weight or openness — and each is defensible in a review.</p></div>
-    <div class="grid g4" id="decisions"></div>
-
+    <div class="cta-row reveal"><a class="btn" href="assets/data/f450-delivery-shopping.csv" download>Download shopping list CSV ↓</a></div>
     <details class="disclose reveal">
-      <summary><span>How the hardware plan changed <span class="label">· 11 options evaluated</span></span></summary>
-      <div class="table-wrap"><table class="data"><thead><tr><th>Option considered</th><th>Verdict</th><th>Reason</th></tr></thead><tbody id="alt-body"></tbody></table></div>
-    </details>
-    <details class="disclose reveal">
-      <summary><span>Buying rules <span class="label">· what to avoid</span></span></summary>
-      <div class="table-wrap"><table class="data"><thead><tr><th>Rule</th><th>Why</th></tr></thead><tbody>
-        <tr><td>Flight controller must appear on firmware.ardupilot.org under its exact board name</td><td>Otherwise there is no supported firmware</td></tr>
-        <tr><td>Buy the FC alone, not an FC + 4-in-1 ESC stack</td><td>The F450 kit already includes four ESCs</td></tr>
-        <tr><td>Never buy KK2.1 or APM 2.8 boards, even in a bundle</td><td>KK2 has no GPS navigation; APM 2.8 is no longer supported by current ArduPilot</td></tr>
-        <tr><td>GPS must include a compass</td><td>ArduPilot needs heading for position hold and navigation</td></tr>
-        <tr><td>Receiver must output iBUS, SBUS or PPM</td><td>F405 boards do not read plain multi-wire PWM receivers</td></tr>
-        <tr><td>When the SiK pair is added, use 433 MHz (or 865–867 MHz), not 915 MHz</td><td>915 MHz is not a licence-free band in India</td></tr>
-        <tr><td>Skip anything sold as for kids, selfies, gestures or 3D flips</td><td>These are closed toy drones</td></tr>
-        <tr><td>Check the motor KV and kit contents against the photos</td><td>Listings often contradict themselves</td></tr>
-      </tbody></table></div>
+      <summary>Earlier design budget and options</summary>
+      <p>The team reported paying ₹4,496 for the F450 kit. ₹15,000 was the earlier guidance build target. The delivery enclosure, gear, latch and updated electronics need a new price roll-up.</p>
+      <div class="table-wrap"><table class="data"><thead><tr><th scope="col">Option considered</th><th scope="col">Decision at the time</th><th scope="col">Reason</th></tr></thead><tbody id="alt-body"></tbody></table></div>
     </details>
   </div>
 </section>
@@ -380,7 +305,7 @@
             <div class="gauge" id="g-spd"><span class="label"><span>Ground speed</span><span>m/s</span></span><div class="val">0.00<small>m/s</small></div><div class="sub">visitor 0.00</div><svg viewBox="0 0 120 34"></svg></div>
             <div class="gauge" id="g-bat"><span class="label"><span>Battery 3S</span><span>V</span></span><div class="val">12.6<small>V</small></div><div class="sub">100% · 0 mAh</div><div class="bar"><i style="width:100%"></i><span class="mark" style="left:25%"></span></div></div>
             <div class="gauge" id="g-cur"><span class="label"><span>Current draw</span><span>A</span></span><div class="val">0.0<small>A</small></div><div class="sub">0 W</div><svg viewBox="0 0 120 34"></svg></div>
-            <div class="gauge" id="g-gps"><span class="label"><span>GPS</span><span>M8N</span></span><div class="val">12<small>sats</small></div><div class="sub">HDOP 0.9 · 3D fix</div><div class="sats"></div></div>
+            <div class="gauge" id="g-gps"><span class="label"><span>GPS</span><span>M10 demo</span></span><div class="val">12<small>sats</small></div><div class="sub">HDOP 0.9 · 3D fix</div><div class="sats"></div></div>
             <div class="gauge" id="g-link"><span class="label"><span>Links</span><span>Wi-Fi / 2.4</span></span><div class="val">98<small>%</small></div><div class="sub">Telem ok · RC ok</div><div class="bar"><i style="width:98%"></i></div></div>
           </div>
         </div>
@@ -412,7 +337,7 @@
       </div>
       <div class="console-foot"><span>PACING · lead 15 m · hold &gt; 22 m · resume &lt; 17 m · stale 30 s</span><span>MAVLINK · HEARTBEAT 1 Hz · GLOBAL_POSITION_INT 4 Hz · SYS_STATUS 1 Hz · GPS_RAW_INT 2 Hz</span><span>SIMULATED VALUES · NO FLIGHT DATA EXISTS YET</span></div>
     </div>
-    <p class="fine reveal" style="margin-top:12px">The battery model assumes ≈14 A hover on a 3300 mAh pack (the planned 2200 mAh pack gives about two thirds of this time) and the 25% reserve threshold; GPS and phone errors use the planning estimates (2.5–5 m aircraft, 7–13 m phone). Threshold values are symbolic and will be set from measured handset error.</p>
+    <p class="fine reveal" style="margin-top:12px">This demo assumes roughly 14 A hover current on a 3300 mAh pack and a 25% reserve. The aircraft and phone position errors are modeled inputs. Loaded current draw, endurance and pacing thresholds need field measurements.</p>
   </div>
 </section>
 
@@ -421,7 +346,7 @@
   <div class="wrap">
     <div class="sec-head reveal">
       <span class="eyebrow">05 — Campus</span>
-      <h2>45 pads. Every route <em>at least 95% guided.</em></h2>
+      <h2>45 proposed pads. <em>At least 95% guided in simulation.</em></h2>
       <p class="lead">Routes come from surveyed path data in the VIT Chennai Wayfinder dataset; the boundary comes from OpenStreetMap. A greedy set cover first placed six source pads so that every destination is one leg of at most 350 m from a pad. The app now adds entrance, gate and junction pads: 45 proposed pads, and all 1,580 start–destination routes are at least 95% drone-guided (<a href="app/docs/coverage-report.md">coverage report</a>). The map and tables below show the original six source pads.</p>
     </div>
 
@@ -485,7 +410,7 @@
         <div class="control"><label for="c-speed">Design walking speed <output id="o-speed" for="c-speed"></output></label><input id="c-speed" type="range" min="0.6" max="1.4" step="0.05" value="0.8"></div>
         <div class="control"><label for="c-hes">Hesitation allowance <output id="o-hes" for="c-hes"></output></label><input id="c-hes" type="range" min="0" max="40" step="1" value="15"></div>
         <div class="formula" id="c-formula"></div>
-        <p class="fine" style="margin:10px 0 0">The 25% battery reserve sits outside the usable window. An F450 is <em>estimated</em> at 8–9 min of hover on the planned 3S 2200 mAh pack (10–13 min on 3300 mAh); a timed hover to failsafe in Phase 2 replaces the estimate.</p>
+        <p class="fine" style="margin:10px 0 0">The 8.4-minute default is a guidance-planning assumption. It excludes the 25% reserve. Loaded endurance for the delivery assembly has yet to be measured.</p>
       </div>
       <div class="card reveal">
         <span class="label">Maximum guided leg</span>
@@ -494,7 +419,7 @@
         <div class="table-wrap" style="margin-top:14px">
           <table class="data" id="c-table"><thead><tr><th>Route</th><th class="num">0.8 m/s</th><th class="num">1.0 m/s</th><th class="num">1.3 m/s</th><th>Verdict</th></tr></thead><tbody></tbody></table>
         </div>
-        <p class="fine" style="margin:10px 0 0">Usable flight time needed = walking time × (1 + stop allowance). The summary’s endurance table additionally divides by 0.8 to hold the reserve back (10.5 min for 350 m at 0.8 m/s).</p>
+        <p class="fine" style="margin:10px 0 0">Usable flight time needed = walking time × (1 + stop allowance). With the 15% stop allowance and 25% reserve, a 350 m leg at 0.8 m/s needs approximately 11.2 minutes of total endurance.</p>
       </div>
     </div>
 
@@ -504,7 +429,7 @@
         <figcaption><span>NAVI LIVE MAP (SIMULATION) · SOUTH PAD → GAZEBO</span><span>Imagery © Esri · Boundary © OpenStreetMap contributors, ODbL · Leaflet</span></figcaption>
       </figure>
       <div class="campus-notes">
-        <div class="note reveal"><b>Geofence findings.</b> 37 of the 278 surveyed nodes fall outside the hand-traced OSM polygon: 17 are truly off campus, and 26 are real perimeter paths 2–40 m outside it. So a breach is declared only beyond 40 m, and nodes close to the edge (gold on the map) are flagged so pacing holds further from it.</div>
+        <div class="note reveal"><b>Geofence findings.</b> The route model uses an OSM campus polygon and a 40 m breach band. It flags nodes close to the boundary. The project still needs field validation of routes and boundaries.</div>
         <div class="note gold reveal"><b>Pad tiers.</b> Surveyed, marked pads with a person carrying spare packs (adopted); staffed swap boxes (optional upgrade, about Rs 2,000–5,000); autonomous charging docks (future work). Each pad needs a clear area of about 5 m × 5 m for GPS landing scatter.</div>
         <div class="note reveal"><b>Greedy set cover.</b> The fewest graph nodes such that every destination is within one 350 m leg of a pad. All six source pads lie 33–190 m inside the boundary. With only these six, 3 of 35 gate routes could be guided; the 45-pad network guides all 35.</div>
       </div>
@@ -537,17 +462,17 @@
         <div class="arch-box"><b>MAVLINK BRIDGE</b><span>navi_bridge.py · checked commands to ArduPilot</span></div>
         <div class="arch-box sim"><b>LIVE MAP &amp; STATUS</b><span>Mission upload, telemetry, fleet</span></div>
       </div>
-      <div class="arch-link"><span class="arrow">⇄</span>MAVLink<br>ESP-01 Wi-Fi<br>(SiK 433 later)</div>
+      <div class="arch-link"><span class="arrow">⇄</span>MAVLink<br>SiK ground link</div>
       <div class="arch-col">
         <span class="label">Aircraft · F450</span><h4>F405 + ArduPilot</h4>
         <div class="arch-box"><b>FLIGHT</b><span>Stabilisation · EKF · AUTO / GUIDED</span></div>
-        <div class="arch-box"><b>SENSORS</b><span>M8N GPS + compass on the mast</span></div>
+        <div class="arch-box"><b>SENSORS</b><span>MicoAir M10G-5883 on the mast</span></div>
         <div class="arch-box"><b>ONBOARD FAILSAFES</b><span>Battery · RC · GCS · EKF · fence</span></div>
       </div>
       <div class="arch-rc"><b>SAFETY OPERATOR · FS-i6</b><span>Independent 2.4 GHz RC link: take over, hold, land</span><span class="mono" style="font-size:11px">iBUS → iA6B → F405</span></div>
     </div>
 
-    <div class="sub-head reveal"><h3>The NAVI app, built and tested</h3><p>An installable web app for visitors, a console for the operator and a bridge to ArduPilot. Everything runs in a clearly labelled demo mode until the drone is connected. 50 unit tests and 34 end-to-end checks pass.</p></div>
+    <div class="sub-head reveal"><h3>The NAVI app, built and tested</h3><p>An installable web app for visitors, a console for the operator and a bridge to ArduPilot. Everything runs in a clearly labelled demo mode until the drone is connected. The repository includes automated route, server and app checks.</p></div>
     <div class="grid g4">
       <div class="card deliverable reveal"><code>app/index.html</code><h4>Visitor app</h4><p>Start point (GPS, a place or a map pin), destination, coverage check, live guidance and NAVI Drop. Installable, works offline.</p></div>
       <div class="card deliverable reveal"><code>app/operator.html</code><h4>Operator console</h4><p>Approves guide and delivery requests, shows the aircraft and pad crews, and can recall a flight.</p></div>
@@ -575,11 +500,11 @@
     </div>
     <div class="grid g3" style="margin-top:16px">
       <div class="card reveal"><span class="label">Deliver to</span><h4>Your phone’s GPS, Swiggy-style</h4><p>Use my location or pick on the map. The drone never lands on a raw phone fix, which can be 10 m or more off: it goes to a building entrance or pad site and shows how far you walk.</p></div>
-      <div class="card reveal"><span class="label">Speed</span><h4>Standard 10 m/s · Express 15 m/s</h4><p>Standard is ArduPilot’s default waypoint speed (about 20 m to stop). Express is about this F450’s realistic top speed with the box (about 40 m to stop) and needs test flights before real use. Deliveries fly at cruise speed, not walking pace.</p></div>
-      <div class="card reveal"><span class="label">Payload</span><h4>80 g box, 300 g limit</h4><p>Paracetamol, ORS, plasters, a first-aid pouch, dry cup noodles or a document envelope. A weight bar counts the box and items against the limit.</p></div>
-      <div class="card reveal"><span class="label">Range</span><h4>500 m from the Central Pad</h4><p>Line of sight and RC range of the current build. 32 of the 36 destinations are within 500 m along the paths; farther drop points are blocked with the reason.</p></div>
+      <div class="card reveal"><span class="label">Speed</span><h4>Standard 10 m/s · Express 15 m/s</h4><p>These are the cruise speeds configured in the browser demo. Loaded speed and stopping distance need flight measurement.</p></div>
+      <div class="card reveal"><span class="label">Payload</span><h4>80 g box, 300 g combined in demo</h4><p>The weight bar uses fictional hardware and cargo allowances. Weigh the completed assembly and test the loaded aircraft to establish an actual allowance.</p></div>
+      <div class="card reveal"><span class="label">Range</span><h4>500 m from the Central Pad</h4><p>The demo applies a 500 m route limit from the Central Pad. Physical radio coverage and loaded range are unmeasured.</p></div>
       <div class="card reveal"><span class="label">Operator</span><h4>Approve, decline, recall</h4><p>The operator console lists each order with items, weight, drop point, speed and battery. During the outbound flight the operator can recall the drone, which flies back from where it is.</p></div>
-      <div class="card reveal"><span class="label">On the real drone</span><h4>Box latch on SERVO9</h4><p>The MAVLink bridge sends land, then opens the latch, and refuses to open it in the air. Range, height and geofence are checked before every command.</p></div>
+      <div class="card reveal"><span class="label">On the real drone</span><h4>Ground handoff after disarming</h4><p>The CAD shows an MG90S actuator and a removable transit pin. The real output mapping and ground-only interlock need bench verification.</p></div>
     </div>
     <div class="cta-row reveal" style="margin-top:16px"><a class="btn primary" href="app/">Try NAVI Drop in the demo app ↗</a></div>
 
@@ -590,7 +515,7 @@
       <div class="algo reveal"><b>Pad network</b><p>Generates entrance, gate and junction pads, then plans each route as relay legs of at most 350 m within one battery, and checks the 95% guided rule for all 1,580 routes.</p></div>
       <div class="algo reveal"><b>Geofence</b><p>Ray-casting point-in-polygon plus point-to-segment distance; a breach only beyond 40 m outside the boundary.</p></div>
       <div class="algo reveal"><b>Simulation</b><p>The visitor walks at 0.8 m/s, the drone paces to hold its lead, and six injected faults drive the safety state machine.</p></div>
-      <div class="algo reveal"><b>MAVLink bridge</b><p>Turns app decisions into ArduPilot commands — take off, fly to, set speed, hold, return, land, open the box — and refuses targets outside the fence, beyond 500 m or above 30 m. 9 tests pass against a simulated autopilot.</p></div>
+      <div class="algo reveal"><b>MAVLink bridge</b><p>The demo bridge translates supported operations into MAVLink and checks command inputs. Bench verification with the selected hardware is pending.</p></div>
     </div>
 
     <div class="sub-head reveal"><h3>The human pacing controller</h3><p>Proposed logic, to be validated in ArduPilot SITL before any live trial. Progress is measured along the route, not as straight-line distance.</p></div>
@@ -631,7 +556,7 @@
       <li>The pacing controller running against real positions, tested first in ArduPilot SITL.</li>
       <li>Export of the 40 m-buffered campus fence and the pads into ArduPilot’s own fence and rally points.</li>
       <li>Phone position intake over HTTPS, with filtering, snapping to the graph and hysteresis, on real phones outdoors.</li>
-      <li>Ground inspection of the 45 proposed pad sites, and the SiK link for legs beyond Wi-Fi range.</li>
+      <li>Ground inspection of the 45 proposed pad sites and integration testing of the SiK, local Wi-Fi and RC links.</li>
     </ul>
   </div>
 </section>
@@ -656,8 +581,8 @@
 
     <div class="sub-head reveal"><h3>Operational modes</h3><p>Suggested framing for reviews: <b>autonomous navigation, supervised operation.</b> The software autonomy is complete either way; unattended operation is a safety and permission stage, not a technical limitation.</p></div>
     <div class="grid g2">
-      <div class="card mode-card reveal"><span class="label">Phase 1 · now</span><h4>Supervised autonomy</h4><p>The aircraft flies the route itself. A team member walks with the visitor holding the FlySky RC transmitter, keeping the link short (within Wi-Fi telemetry range, about 50–100 m) and the aircraft in sight — ready for instant manual takeover. They do nothing unless something goes wrong.</p></div>
-      <div class="card mode-card p2 reveal"><span class="label">Phase 2 · later</span><h4>Unattended kiosk mode</h4><p>Fully remote, kiosk-dispatched operation over a 433 MHz SiK telemetry pair, added after the Rs 15k build. Batteries are swapped at the pads by a person. Enabled only after extensive supervised flight validation and formal written campus authorisation.</p></div>
+      <div class="card mode-card reveal"><span class="label">Phase 1 · now</span><h4>Supervised autonomy</h4><p>The planned supervised trials have a team member with the visitor and a manual RC link. The operating distance and intervention procedure must be established in testing.</p></div>
+      <div class="card mode-card p2 reveal"><span class="label">Phase 2 · later</span><h4>Unattended kiosk mode</h4><p>Kiosk-dispatched operation is a later concept. The delivery design models SiK telemetry now. Field use depends on supervised validation and campus authorisation.</p></div>
     </div>
     <div class="card reveal" style="margin-top:16px">
       <span class="label">Why the RC radio is worth Rs 3,000–3,600</span>
@@ -683,7 +608,7 @@
     </div>
     <div class="phases reveal" id="phases"></div>
     <div class="phase-progress reveal" aria-hidden="true"><i></i></div>
-    <p class="fine reveal" style="margin-top:8px">Status as of December 2026 (30% review): the visitor app, operator console, NAVI Drop and MAVLink bridge are built and tested in demo mode; the F450 kit is bought and on the 12-stage build checklist. Next: buy the flight electronics, assemble with props off, then first flights and a timed hover.</p>
+    <p class="fine reveal" style="margin-top:8px">Status as of December 2026 (30% review): the visitor app, operator console, NAVI Drop and MAVLink bridge are built and tested in demo mode; the F450 kit is bought and the parcel delivery CAD is available. Flight electronics, physical assembly, loaded testing and the servo interlock are pending.</p>
 
     <div class="sub-head reveal"><h3>Measurements outstanding</h3><p>Every estimate on this site names the measurement that replaces it.</p></div>
     <div class="table-wrap reveal"><table class="data"><thead><tr><th>#</th><th>Measurement</th><th>Why it matters</th></tr></thead><tbody id="meas-body"></tbody></table></div>
@@ -770,7 +695,7 @@
     <ul>
       <li><b>Path graph:</b> VIT Chennai wayfinder routing data — 278 waypoints with coordinates, connection lists, 36 building entrances and one-way road constraints. Two nodes with blank coordinates were rebuilt from the file’s local metre grid; 17 off-campus nodes were removed, leaving 260.</li>
       <li><b>Campus boundary:</b> OpenStreetMap way 336095563 (amenity=university), a closed 36-vertex polygon, © OpenStreetMap contributors, ODbL 1.0.</li>
-      <li><b>CAD:</b> navi_f450.glb and navi_f450_exploded.glb — nominal component geometry, +X forward, Z up, millimetres.</li>
+      <li><b>Delivery CAD:</b> the team’s assembled and exploded STEP files and the F450 Delivery Inspection report. The STEP coordinates use +Y forward, +X right and +Z up.</li>
     </ul>
     <h3>Project documents in this repository</h3>
     <ul class="doc-list">
@@ -780,7 +705,7 @@
       <li><a href="NAVI_ReviewPPT.pptx">NAVI_ReviewPPT.pptx</a> — review presentation</li>
       <li><a href="NAVI_Speaker_Notes_15min.pdf">NAVI_Speaker_Notes_15min.pdf</a> — 15-minute speaker notes</li>
       <li><a href="NAVI_Comprehensive_Report.pdf">NAVI_Comprehensive_Report.pdf</a> — campus data and software remain valid; its hardware, budget and RTK sections are superseded by the self-funded build</li>
-      <li><a href="navi_drone.py">navi_drone.py</a> — parametric CAD source; <a href="navi_f450.step">STEP</a>, <a href="navi_f450.stl">STL</a>, <a href="navi_f450.glb">GLB</a></li>
+      <li><a href="assets/data/f450-delivery-shopping.csv">Delivery shopping list</a> — catalog items 01–17 and purchasing notes.</li>
       <li><span class="mono">assets/data/campus.json</span> — flight graph, boundary, destinations and pads, extracted from the team’s navi_app</li>
     </ul>
     <h3>Literature</h3>

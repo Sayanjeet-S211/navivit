@@ -1,7 +1,8 @@
 import {
-  TEAM, BOM, BUDGET, DECISIONS, ALTERNATIVES, SAFETY, STATES, PRINCIPLES, PHASES,
-  MEASUREMENTS, RISKS, QA, REFERENCES, PARTS, rupeeRange
+  TEAM, ALTERNATIVES, SAFETY, STATES, PRINCIPLES, PHASES,
+  MEASUREMENTS, RISKS, QA, REFERENCES, PARTS
 } from './data.js';
+import { catalog, catalogByLegacyId } from './delivery-parts.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -11,31 +12,26 @@ export const announce = msg => { const el = $('#announce'); if (el) el.textConte
 
 /* ---------------- Static, data-driven sections ---------------- */
 function renderHardware() {
-  let lo = 0, hi = 0;
-  $('#bom-body').innerHTML = BOM.map(r => {
-    if (!r.kit) { lo += r.lo; hi += r.hi; }
-    const cost = r.kit ? '<span class="muted">Included in kit</span>' : rupeeRange(r.lo, r.hi) + (r.note ? `<small>${esc(r.note)}</small>` : '');
-    const link = r.part ? `<button class="row-link" data-part="${r.part}" aria-label="View ${esc(r.item)} in 3D">VIEW IN 3D →</button>` : '';
-    return `<tr><td><b>${esc(r.sub)}</b></td><td>${esc(r.item)}</td><td><small style="margin:0">${esc(r.role)}</small></td><td class="num">${cost}</td><td>${link}</td></tr>`;
+  const rows = [
+    ['Frame and PDB', '01B', '1 F450 kit reported bought · ₹4,496'],
+    ['Motors and adapters', '02B', '4 × A2212/13T 1000 KV'],
+    ['ESCs', '03', '4 × SimonK 30 A'],
+    ['Propellers', '04', '4 × 1045 · 2 CW + 2 CCW'],
+    ['Flight controller', '05', '1 × BotWing F405'],
+    ['GNSS and compass', '06', '1 × MicoAir M10G-5883'],
+    ['Manual control', '07', '1 × FS-iA6B airborne receiver and FS-i6 transmitter'],
+    ['Battery', '08', '1 × Neurofly 3S 3300 mAh 35C'],
+    ['Local app link', '10', '1 × ESP-01 and adapter'],
+    ['Ground telemetry', '13', '1 × ReadytoSky SiK radio pair'],
+    ['Landing gear', '14', '1 tall skid set'],
+    ['Cargo enclosure', '15', '1 fixed box with hinged door'],
+    ['Door actuator', '16', '1 × TowerPro MG90S and cradle'],
+    ['Door restraint', '17', '1 cam, keeper and manual transit pin assembly'],
+  ];
+  $('#bom-body').innerHTML = rows.map(([subsystem, id, quantity]) => {
+    const [name] = catalog[id];
+    return `<tr><th scope="row">${esc(subsystem)}</th><td>${esc(name)}</td><td>${esc(quantity)}</td><td><button class="row-link" data-part="${id}" aria-label="View ${esc(name)} in 3D">Inspect →</button></td></tr>`;
   }).join('');
-  $('#bom-total').innerHTML = `${rupeeRange(lo, hi)}<small style="font-weight:400">charger and wiring included; spare props and tall legs optional</small>`;
-
-  const max = 22000, pct = v => (v / max * 100).toFixed(2) + '%';
-  const rows = BUDGET.configs.map(c => `
-    <div class="bchart-row">
-      <div class="nm">${esc(c.name)}<small>${esc(c.sub)} · ${rupeeRange(c.lo, c.hi)}</small></div>
-      <div class="bchart-track" title="${esc(c.name)}: ${rupeeRange(c.lo, c.hi)}, about Rs ${c.mid.toLocaleString('en-IN')} at mid prices">
-        <div class="bchart-range" style="left:${pct(c.lo)};width:${pct(c.hi - c.lo)}"></div>
-        <div class="bchart-mid" style="left:${pct(c.mid)}"></div>
-        <div class="bchart-pool" style="left:${pct(BUDGET.pool)}"></div>
-      </div>
-    </div>`).join('');
-  const ticks = [0, 5000, 10000, 15000, 20000].map(v => `<span style="left:${pct(v)}">${v ? (v / 1000) + 'k' : '0'}</span>`).join('');
-  $('#budget-chart').innerHTML = rows + `<div class="bchart-axis">${ticks}</div>` +
-    `<p class="fine" style="margin:14px 0 0">At mid prices the full flying build lands near <b class="gold">Rs 14,850</b>, inside the Rs 15,000 target; the F450 kit (Rs 4,496) is already bought. Adding the SiK pair later for long-range telemetry takes it to about <b class="gold">Rs 18,000</b>.</p>`;
-
-  $('#stage-list').innerHTML = BUDGET.stages.map(s => `<li><b>${esc(s.name)}</b><span>${esc(s.range)}</span><small>${esc(s.items)}</small></li>`).join('');
-  $('#decisions').innerHTML = DECISIONS.map((d, i) => `<div class="card reveal"><span class="label">D${i + 1}</span><h4 style="margin-top:10px">${esc(d.k)}</h4><p>${esc(d.v)}</p></div>`).join('');
   $('#alt-body').innerHTML = ALTERNATIVES.map(([o, v, r]) => `<tr><td>${esc(o)}</td><td><span class="verdict ${v}">${esc(v)}</span></td><td>${esc(r)}</td></tr>`).join('');
 }
 
@@ -70,23 +66,32 @@ function renderSafety() {
 }
 
 function renderRoadmap() {
+  const procurement = 'F450 kit bought. Secure written campus permission, confirm applicable operating requirements, and procure the flight electronics and cargo hardware.';
   $('#phases').innerHTML = PHASES.map(p => `
     <div class="phase ${p.status === 'In progress' ? 'current' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><span class="pno">${p.n}</span><span class="pill ${p.status === 'In progress' ? 'mint' : 'dim'}">${p.status.toUpperCase()}</span></div>
-      <h4>${esc(p.name)}</h4><p>${esc(p.work)}</p>
+      <h4>${esc(p.name)}</h4><p>${esc(p.n === 0 ? procurement : p.work)}</p>
       <div class="gate"><b>GATE · DEFINITION OF DONE</b>${esc(p.gate)}</div>
     </div>`).join('');
   $('#meas-body').innerHTML = MEASUREMENTS.map(([m, w], i) => `<tr><td class="mono">${i + 1}</td><td>${esc(m)}</td><td><small style="margin:0">${esc(w)}</small></td></tr>`).join('');
-  $('#risk-body').innerHTML = RISKS.map(([r, d, m]) => `<tr><td><b>${esc(r)}</b></td><td>${esc(d)}</td><td><small style="margin:0">${esc(m)}</small></td></tr>`).join('');
+  const risks = RISKS.map(row => row[0] === 'Link loss'
+    ? ['Link loss', 'Radio range and interference remain unmeasured', 'Verify each link and the ground-station failsafe before field trials']
+    : row);
+  $('#risk-body').innerHTML = risks.map(([r, d, m]) => `<tr><td><b>${esc(r)}</b></td><td>${esc(d)}</td><td><small style="margin:0">${esc(m)}</small></td></tr>`).join('');
 }
 
 function renderTeam() {
-  $('#team-grid').innerHTML = TEAM.map(m => {
+  if (TEAM.length) $('#team-grid').innerHTML = TEAM.map(m => {
     const parts = PARTS.filter(p => p.owner === m.name);
-    const owns = parts.length ? `<p class="fine" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--line)">Owns ${parts.length} part${parts.length > 1 ? 's' : ''} in the CAD: ${parts.map(p => `<button class="row-link" data-part="${p.id}" style="font:11px var(--sans);letter-spacing:0">${esc(p.short)}</button>`).join(', ')}</p>` : '';
+    const owns = parts.length ? `<p class="fine" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--line)">Subsystems: ${parts.map(p => `<button class="row-link" data-part="${catalogByLegacyId[p.id]}" style="font:11px var(--sans);letter-spacing:0">${esc(p.short)}</button>`).join(', ')}</p>` : '';
     return `<article class="member reveal"><span class="avatar">${m.initials}</span><h4>${esc(m.name)}</h4><span class="school">${m.school} · ${esc(m.dept.toUpperCase())}</span><span class="role">${esc(m.role)}</span><p>${esc(m.work)}</p>${owns}</article>`;
   }).join('');
-  $('#qa').innerHTML = QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
+  const currentAnswers = {
+    'Is it really autonomous if someone walks along?': 'The planned aircraft would follow the route and pace itself, with an operator ready to intervene. The demo simulates that behaviour. Supervised flights remain pending.',
+    'What if it fails mid-guide?': 'The demo shows responses to selected faults. Firmware and field checks are pending for the physical aircraft.',
+    'What is NAVI Drop?': 'A campus delivery demo with operator approval, simulated routing and code-based pickup. The CAD adds a fixed enclosure, front door and transit pin. Physical handoff is planned after landing and disarming.',
+  };
+  $('#qa').innerHTML = QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(currentAnswers[q] ?? a)}</p></details>`).join('');
   $('#ref-list').innerHTML = REFERENCES.map(([id, t, doi, pdf]) => `<li><b>${id}</b><span>${esc(t)} <a href="https://doi.org/${doi}" target="_blank" rel="noopener">doi:${doi}</a>${pdf ? ` · <a href="${encodeURI(pdf)}">PDF in repo</a>` : ''}</span></li>`).join('');
 }
 
@@ -302,15 +307,21 @@ initReveal();
 import('./campus.js').then(m => m.initCampus()).catch(err => console.error('Campus module failed', err));
 import('./hud.js').then(m => m.initHud()).catch(err => console.error('Telemetry module failed', err));
 
-// The 3D module (three.js + 2.2 MB CAD) loads once the airframe section approaches.
+// Fetch the tessellated CAD before the airframe section enters view.
 const airframe = $('#airframe');
 let cadRequested = false;
 const loadCad = () => {
-  if (cadRequested) return; cadRequested = true;
-  import('./cad.js').then(m => m.initCad()).catch(err => {
-    console.error('3D module failed', err);
-    $$('.loading').forEach(l => { l.innerHTML = '<div>3D VIEW UNAVAILABLE — ' + esc(err.message || err) + '</div>'; });
+  if (cadRequested) return;
+  cadRequested = true;
+  import('./delivery.js').then(module => module.initDelivery()).catch(error => {
+    console.error('Delivery explorer failed', error);
+    $('#delivery-status').textContent = 'Interactive CAD unavailable. The original assembly render is shown.';
   });
 };
-new IntersectionObserver(([en]) => { if (en.isIntersecting) loadCad(); }, { rootMargin: '1200px 0px' }).observe(airframe);
-if ('requestIdleCallback' in window) requestIdleCallback(loadCad, { timeout: 4000 }); else setTimeout(loadCad, 2500);
+const cadObserver = new IntersectionObserver(([entry]) => {
+  if (!entry.isIntersecting) return;
+  cadObserver.disconnect();
+  loadCad();
+}, { rootMargin: '1200px 0px' });
+cadObserver.observe(airframe);
+window.addEventListener('navi:select-part', loadCad);

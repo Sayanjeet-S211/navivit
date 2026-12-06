@@ -1,8 +1,12 @@
-"""Pack the NAVI showcase site into one self-contained HTML file.
+"""Pack the showcase, campus simulation and delivery viewer into a single file.
 
 Usage: python tools/build_single_html.py <site_dir> <out.html>
+The linked visitor application, reference pages and documents are separate.
 """
-import base64, json, re, struct, sys
+import base64
+import json
+import re
+import sys
 from pathlib import Path
 
 SITE = Path(sys.argv[1])
@@ -19,62 +23,48 @@ def data_url(path: Path) -> str:
     return f'data:{MIME[path.suffix]};base64,' + b64(path.read_bytes())
 
 
-def js_url(src: str) -> str:
-    return 'data:text/javascript;base64,' + b64(src.encode('utf-8'))
+def inline_images(text: str) -> str:
+    return re.sub(
+        r'(?<![\w/])assets/img/([A-Za-z0-9._-]+)',
+        lambda match: data_url(SITE / 'assets/img' / match[1]),
+        text,
+    )
 
 
-def glb_json_only(path: Path) -> bytes:
-    """A GLB holding only the JSON chunk (enough for the explode-vector reader)."""
-    raw = path.read_bytes()
-    jlen = struct.unpack_from('<I', raw, 12)[0]
-    chunk = raw[20:20 + jlen]
-    total = 12 + 8 + len(chunk)
-    return struct.pack('<4sII', b'glTF', 2, total) + struct.pack('<I4s', len(chunk), b'JSON') + chunk
-
-
-def inline_imgs(text: str) -> str:
-    return re.sub(r'assets/img/([A-Za-z0-9._-]+)', lambda m: data_url(SITE / 'assets/img' / m.group(1)), text)
-
-
-# ---- JS modules -> bare specifiers resolved through the import map ----
-NAVI = ['main', 'data', 'cad', 'campus', 'graph', 'hud']
+modules = ['main', 'data', 'delivery', 'delivery-parts', 'delivery-renderer', 'campus', 'graph', 'hud']
 imports = {}
-for name in NAVI:
-    src = (SITE / f'assets/js/{name}.js').read_text(encoding='utf-8')
-    src = re.sub(r"""(['"])\./(\w+)\.js\1""", lambda m: f"'navi-{m.group(2)}'", src)
-    if name == 'graph':
+for module in modules:
+    src = (SITE / f'assets/js/{module}.js').read_text(encoding='utf-8')
+    src = re.sub(r"""(['"])\./([\w-]+)\.js\1""", lambda m: f"'navi-{m[2]}'", src)
+    if module == 'data':
+        for private_field in ('TEAM', 'PARTS'):
+            src = re.sub(rf'export const {private_field} = \[.*?^\];',
+                         f'export const {private_field} = [];', src, count=1, flags=re.M | re.S)
+    if module == 'graph':
         src = src.replace("'assets/data/campus.json'", repr(data_url(SITE / 'assets/data/campus.json')))
-    if name == 'cad':
-        src = src.replace("const MODEL_URL = 'navi_f450.glb';", "const MODEL_URL = window.__naviBlob('glb-main');")
-        src = src.replace("const EXPLODED_URL = 'navi_f450_exploded.glb';", "const EXPLODED_URL = window.__naviBlob('glb-exploded');")
-    src = inline_imgs(src)
-    imports[f'navi-{name}'] = js_url(src)
+    imports[f'navi-{module}'] = 'data:text/javascript;base64,' + b64(inline_images(src).encode())
 
-three = SITE / 'vendor/three'
-imports['three'] = js_url((three / 'three.module.min.js').read_text(encoding='utf-8'))
-for f in sorted((three / 'addons').rglob('*.js')):
-    src = f.read_text(encoding='utf-8').replace("'../utils/BufferGeometryUtils.js'", "'three/addons/utils/BufferGeometryUtils.js'")
-    imports['three/addons/' + f.relative_to(three / 'addons').as_posix()] = js_url(src)
-
-# ---- HTML ----
 html = (SITE / 'index.html').read_text(encoding='utf-8')
-css = inline_imgs((SITE / 'assets/css/site.css').read_text(encoding='utf-8'))
-html = html.replace('<link rel="stylesheet" href="assets/css/site.css">', f'<style>\n{css}\n</style>')
-html = re.sub(r'<link rel="preload" href="assets/img/[^"]+"[^>]*>\n?', '', html)
-html = html.replace('content="assets/img/og.jpg"', f'content="{LIVE}assets/img/og.jpg"')
-html = re.sub(r'<script type="importmap">.*?</script>',
-              lambda m: '<script type="importmap">\n' + json.dumps({'imports': imports}) + '\n</script>', html, flags=re.S)
-
-blobs = (
-    '<script type="application/octet-stream" id="glb-main">' + b64((SITE / 'navi_f450.glb').read_bytes()) + '</script>\n'
-    '<script type="application/octet-stream" id="glb-exploded">' + b64(glb_json_only(SITE / 'navi_f450_exploded.glb')) + '</script>\n'
-    '<script>window.__naviBlob=function(id){var s=atob(document.getElementById(id).textContent),u=new Uint8Array(s.length);'
-    'for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:"model/gltf-binary"}));};</script>\n'
+css = inline_images((SITE / 'assets/css/site.css').read_text(encoding='utf-8'))
+html = html.replace(
+    '<link rel="stylesheet" href="assets/css/site.css">',
+    f'<style>\n{css}\n</style>\n<script type="importmap">{json.dumps({"imports": imports})}</script>',
 )
-html = html.replace('<script type="module" src="assets/js/main.js"></script>', blobs + "<script type=\"module\">import 'navi-main';</script>")
-html = inline_imgs(html)
-
-# Remaining relative links (app, documents, CAD downloads) point at the live site.
-html = re.sub(r'href="(?!https?:|mailto:|data:|#)([^"]+)"', lambda m: f'href="{LIVE}{m.group(1)}"', html)
+html = re.sub(r'<link rel="preload" href="assets/img/[^"]+"[^>]*>\n?', '', html)
+mesh = b64((SITE / 'assets/data/f450-delivery.mesh.gz').read_bytes())
+catalog = b64((SITE / 'assets/data/f450-delivery-shopping.csv').read_bytes())
+html = html.replace('href="assets/data/f450-delivery-shopping.csv" download',
+                    f'href="data:text/csv;base64,{catalog}" download="F450_Delivery_Shopping_List.csv"')
+html = html.replace(
+    '<script type="module" src="assets/js/main.js"></script>',
+    f'<script type="application/octet-stream" id="delivery-mesh">{mesh}</script>\n'
+    "<script type=\"module\">import 'navi-main';</script>",
+)
+html = html.replace(
+    '<div class="team" id="team-grid"></div>',
+    f'<div id="team-grid"><p><a href="{LIVE}#team">See team credits on the live site ↗</a></p></div>',
+)
+html = inline_images(html)
+html = re.sub(r'href="(?!https?:|mailto:|data:|#)([^"]+)"', lambda m: f'href="{LIVE}{m[1]}"', html)
 OUT.write_text(html, encoding='utf-8')
-print(OUT, round(OUT.stat().st_size / 1e6, 2), 'MB')
+print(OUT, OUT.stat().st_size, 'bytes')

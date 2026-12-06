@@ -1,0 +1,18 @@
+﻿Catalog ID,Item,Quantity,Action,Purchasing note
+01,F450 frame kit with lower power board,1 kit,Retain,"4 arms, upper deck, integrated short feet and hardware."
+02,A2212/13T 1000 KV motor with mount and spinner,4,Retain,Confirm the motor and propeller combination against supplier thrust data.
+03,SimonK 30 A ESC,4,Retain,One per motor.
+04,1045 two-blade propellers,2 CW + 2 CCW,Retain,Handedness as viewed from above.
+05,BotWing F405 flight controller,1,Retain,Include mounting and compatible harnesses.
+06,MicoAir M10G-5883 GPS/compass,1,Retain,On the folding mast.
+07,FlySky FS-i6 and FS-iA6B receiver,1 set,Retain,Transmitter is ground equipment; four AA cells if needed.
+08,Neurofly 3S 3300 mAh 35C LiPo and strap,1 set,Retain,Battery remains on the upper deck.
+09,IMAX B3 charger and 1-8S voltage checker,1 set,Retain,Charger on ground; checker on aircraft.
+10,ESP-01 with serial adapter,1 set,Retain,Local Wi-Fi app link; USB programmer is bench equipment.
+11,"XT60 pigtail, silicone wire and heat-shrink",1 set,Retain,Include signal harnesses and cable ties as needed.
+12,Folding GPS mast,1,Retain,Top-deck mounted.
+13,ReadytoSky 433 MHz SiK air and ground radios,1 pair,Retain,Dedicated aircraft-to-ground-station link.
+14,Tall F450 landing gear and mounting kit,1 set,Add / fabricate,"150 mm installed deck-to-ground height. Two runners, four struts, two mounting rails and four deck fasteners. Verify kit interfaces."
+15,Fixed parcel enclosure and access door,1 set,Add / fabricate,"150 x 100 x 80 mm external housing; include vertical hinge, pivot and four captive roof fasteners."
+16,TowerPro MG90S micro servo and cradle,1 set,Add,"Include compatible horn, mounting screws and extension if required. Confirm regulated power capacity and a compatible control interface."
+17,"Door latch, keeper and manual transit pin",1 set,Add / fabricate,"One cam, one keeper, two transit eyes and one captive or retained hand-removable pin. Pin fitted during transport."
