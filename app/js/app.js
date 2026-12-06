@@ -54,7 +54,7 @@ async function boot() {
   if (qp && campus.pad(qp)) S.qrPad = qp; // only a known pad id is accepted; nothing else is read from the URL
   bindGlobal();
   await setMode(S.mode, { initial: true });
-  go('welcome');
+  go(location.hash === '#drop' ? 'drop' : 'welcome');
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
   refreshTimer = setInterval(refresh, 250);
   window.addEventListener('resize', () => { map.invalidate(); if (S.screen === 'pin') placeCrosshair(); });

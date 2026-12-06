@@ -20,6 +20,7 @@
 <header class="site-header">
   <a class="brand" href="#top" aria-label="NAVI home"><span class="brandmark">N</span><span>NAVI<small>NAVIGATION ASSISTANT FOR VISITOR INTERACTION</small></span></a>
   <nav class="site-nav" id="site-nav" aria-label="Sections">
+    <a href="#drop">Drop</a>
     <a href="#concept">01<span>Concept</span></a>
     <a href="#airframe">02<span>Airframe</span></a>
     <a href="#hardware">03<span>Hardware</span></a>
@@ -48,9 +49,10 @@
     <div class="hero-copy">
       <span class="eyebrow">NAVI / F450 delivery airframe</span>
       <h1>Meet the <em>delivery F450.</em></h1>
-      <p class="lead">NAVI’s demo plans a route across VIT Chennai and simulates a drone leading a visitor to their destination. The F450 delivery design adds a parcel bay for handoff after landing.</p>
+      <p class="lead">NAVI’s demo plans a route across VIT Chennai and simulates a drone leading a visitor to their destination. With NAVI Drop, a visitor can order a small item, track the F450 and collect the parcel after landing.</p>
       <div class="cta-row">
         <a class="btn primary" href="#scrolly">Take the seven-part CAD tour ↓</a>
+        <a class="btn" href="#drop">Watch a NAVI Drop delivery ↓</a>
         <a class="btn" href="#telemetry">Run the pacing simulation</a>
         <a class="btn" href="app/">Open the visitor app (demo)</a>
       </div>
@@ -78,6 +80,84 @@
         <div class="shot-timeline"><span id="shot-caption">Loading delivery CAD…</span><label>Scrub animation<input type="range" id="shot-time" min="0" max="1000" value="0" aria-label="Scrub animation"></label></div>
       </figcaption>
     </figure>
+  </div>
+</section>
+
+<section class="section drop-section" id="drop" data-tour="NAVI Drop" aria-labelledby="drop-heading">
+  <div class="wrap">
+    <div class="drop-intro">
+      <span class="eyebrow">Campus parcel delivery</span>
+      <h2 id="drop-heading">NAVI <em>Drop.</em></h2>
+      <p class="lead">Order a small item in the visitor app. A crew loads it at Central Pad, and the simulated F450 carries it to a mapped pickup point. Follow a sample order below.</p>
+    </div>
+    <div class="drop-board" id="drop-demo">
+      <header class="drop-board-head">
+        <span class="label">Delivery simulation</span>
+        <label for="drop-dest">Pickup point <select id="drop-dest"><option value="236">A Block Hostel</option><option value="241">Academic Block 1</option><option value="41">Admin Block</option></select></label>
+      </header>
+      <div class="drop-layout">
+        <div class="drop-visual" id="drop-visual">
+          <svg id="drop-map" viewBox="0 0 600 320" role="img" aria-label="Simulated delivery route from Central Pad to the selected pickup point">
+            <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <path id="drop-streets" stroke="#405760" stroke-width="2"/>
+              <path id="drop-planned" stroke="#c0a781" stroke-width="3" stroke-dasharray="4 7"/>
+              <path id="drop-trail" stroke="#9eebce" stroke-width="5" pathLength="1"/>
+            </g>
+            <g class="drop-map-stop" id="drop-base"><rect x="-7" y="-7" width="14" height="14" rx="2"/><text>Central Pad</text></g>
+            <g class="drop-map-stop" id="drop-target"><circle r="8"/><text>Pickup point</text></g>
+            <g id="drop-craft" aria-hidden="true">
+              <circle r="20" fill="#10242c" stroke="#b0e4cf" stroke-width="1.4"/>
+              <g stroke="#ecf5ee" stroke-width="2.2"><path d="M-9,-8 9,8 M-9,8 9,-8"/><circle cx="-9" cy="-8" r="4"/><circle cx="9" cy="-8" r="4"/><circle cx="-9" cy="8" r="4"/><circle cx="9" cy="8" r="4"/></g>
+              <rect x="-4" y="-5" width="8" height="10" rx="2" fill="#b0e4cf"/>
+            </g>
+          </svg>
+          <svg id="drop-bay" viewBox="0 0 600 320" role="img" aria-label="Diagram of the grounded parcel bay and the item moving through its side-hinged door" hidden>
+            <path d="M38 259H558" stroke="#507079" stroke-width="2"/>
+            <g fill="none" stroke-linejoin="round">
+              <path d="M110 84H412 M153 87L121 247H91 M360 87l36 160h30" stroke="#90a9ad" stroke-width="8"/>
+              <path d="M145 74H376" stroke="#b9cece" stroke-width="6"/>
+              <path d="M205 86v22m103-22v22" stroke="#9ab6b5" stroke-width="7"/>
+              <rect x="167" y="109" width="179" height="117" rx="8" fill="#24454a" stroke="#87a6a7" stroke-width="4"/>
+              <rect x="181" y="120" width="150" height="90" rx="4" fill="#101f26" stroke="#526f73" stroke-width="3"/>
+            </g>
+            <g id="drop-package"><rect x="218" y="148" width="57" height="43" rx="5" fill="#f9c785"/><path d="M237 149v11h14v-11" fill="#b58049"/><path d="M226 182h14" stroke="#936636" stroke-width="3"/></g>
+            <g id="drop-panel"><rect x="0" y="-45" width="148" height="90" rx="5" fill="#387179" stroke="#a5c9c7" stroke-width="3"/><path d="M18 -29H130M18 29H130" stroke="#53858a" stroke-width="2"/><circle cx="128" cy="0" r="5" fill="#f6c783"/></g>
+            <g id="drop-pin" stroke="#e5c593" stroke-width="4"><path d="M312 165h25"/><circle cx="341" cy="165" r="5" fill="none"/></g>
+            <text x="301" y="290" text-anchor="middle" class="drop-diagram-label">Ground handoff · parcel bay schematic</text>
+          </svg>
+        </div>
+        <div class="drop-story">
+          <p id="drop-phase-no" class="label">01 / 06</p>
+          <h3 id="drop-phase-title">Order placed</h3>
+          <p id="drop-phase-copy">The visitor selects two sealed ORS sachets and a campus pickup point.</p>
+          <div class="drop-readout"><span id="drop-readout-label">Order weight</span><strong id="drop-readout">125 g</strong></div>
+          <button type="button" class="btn primary" id="drop-play" disabled>Play delivery</button>
+        </div>
+      </div>
+      <nav class="drop-steps" aria-label="Delivery animation stages">
+        <button type="button" data-drop-step="0" aria-pressed="true">Order</button>
+        <button type="button" data-drop-step="1" aria-pressed="false">Approve</button>
+        <button type="button" data-drop-step="2" aria-pressed="false">Load</button>
+        <button type="button" data-drop-step="3" aria-pressed="false">Fly</button>
+        <button type="button" data-drop-step="4" aria-pressed="false">Collect</button>
+        <button type="button" data-drop-step="5" aria-pressed="false">Return</button>
+      </nav>
+      <label class="drop-scrubber" for="drop-time">Delivery timeline<input id="drop-time" aria-label="Scrub delivery animation" type="range" min="0" max="1000" step="1" value="0" disabled></label>
+    </div>
+    <div class="cta-row drop-actions">
+      <a class="btn primary" href="app/#drop">Try ordering in the visitor app ↗</a>
+      <a class="btn" href="#flight-deck" id="drop-cad">Inspect the parcel door in 3D ↑</a>
+    </div>
+    <details class="disclose"><summary>Demo limits and operator controls</summary>
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card"><span class="label">Deliver to</span><h4>Choose a nearby pickup point</h4><p>Use a phone location, map pin or the list. For a location match, the app looks for a mapped entrance or pad within 150 m and shows the walking distance.</p></div>
+      <div class="card"><span class="label">Speed</span><h4>Standard 10 m/s · Express 15 m/s</h4><p>These are the cruise speeds configured in the browser demo. Loaded speed and stopping distance need flight measurement.</p></div>
+      <div class="card"><span class="label">Payload</span><h4>80 g box, 300 g combined in demo</h4><p>The app counts an assumed 80 g box toward a 300 g limit. Weigh the completed assembly and test the loaded aircraft to establish an actual allowance.</p></div>
+      <div class="card"><span class="label">Range</span><h4>500 m from the Central Pad</h4><p>The demo applies a 500 m route limit from the Central Pad. Physical radio coverage and loaded range are unmeasured.</p></div>
+      <div class="card"><span class="label">Operator</span><h4>Approve, decline, recall</h4><p>The operator console lists each order with items, weight, drop point, speed and battery. During the outbound flight the operator can recall the drone, which flies back from where it is.</p></div>
+      <div class="card"><span class="label">Delivery CAD</span><h4>Ground handoff after disarming</h4><p>The CAD shows an MG90S actuator and a removable transit pin. Physical handoff and the interlock still need bench testing.</p></div>
+    </div>
+    </details>
   </div>
 </section>
 
@@ -174,7 +254,7 @@
     <div class="scrolly" id="scrolly" aria-label="Scroll through seven CAD views">
       <div class="scrolly-stage">
         <div class="stage-box">
-          <div class="stage-hud"><span>CAD INSPECTION</span><b id="tour-count">01 / 07 · Assembly</b></div>
+          <div class="stage-hud"><span>CAD INSPECTION</span><b id="inspection-count">01 / 07 · Assembly</b></div>
           <div id="story-screen" class="motion-screen"><img class="motion-poster" loading="lazy" src="assets/img/delivery-hero.webp" alt="Assembled F450 delivery airframe"></div>
           <nav class="tour-stops" aria-label="Inspection chapters"><a href="#inspection-1" aria-label="Chapter 1, Assembly">1</a><a href="#inspection-2" aria-label="Chapter 2, Structure">2</a><a href="#inspection-3" aria-label="Chapter 3, Propulsion">3</a><a href="#inspection-4" aria-label="Chapter 4, Avionics">4</a><a href="#inspection-5" aria-label="Chapter 5, Navigation">5</a><a href="#inspection-6" aria-label="Chapter 6, Parcel bay">6</a><a href="#inspection-7" aria-label="Chapter 7, Exploded assembly">7</a></nav>
         </div>
@@ -527,29 +607,6 @@
       <figure class="shot reveal"><img src="assets/img/app-v1-route.webp" alt="Route from Gate Pad to Academic Block 1: 406 m walk, 100% planned drone-guided coverage, meets the 95% rule, with a Request Guide button" width="780" height="1688" loading="lazy"><figcaption><span>ROUTE · GATE PAD → ACADEMIC BLOCK 1</span><span>406 m · 100% guided</span></figcaption></figure>
     </div>
     <div class="cta-row reveal" style="margin-top:16px"><a class="btn primary" href="app/">Open the visitor app ↗</a><a class="btn" href="app/operator.html">Operator console ↗</a></div>
-
-    <div class="sub-head reveal" id="drop"><h3>NAVI Drop: small items, flown to you</h3><p>The same drone and app also deliver small items across campus. You order in the visitor app, the drone is loaded at the Central Pad, and it lands at the safe drop point nearest your phone. Simulated in the demo app today; every figure is an estimate until measured in flight.</p></div>
-    <div class="journey reveal">
-      <div class="journey-row">
-        <span class="label">An order</span>
-        <div class="steps-line">
-          <div class="step-chip navi"><b>01 · ORDER</b><span>Pick items and tap “Use my location”</span></div>
-          <div class="step-chip navi"><b>02 · SNAP</b><span>Snapped to the nearest drop point within 150 m</span></div>
-          <div class="step-chip navi"><b>03 · APPROVE</b><span>Operator approves or declines the flight</span></div>
-          <div class="step-chip navi"><b>04 · FLY</b><span>Loaded at the Central Pad; live map and arrival countdown</span></div>
-          <div class="step-chip navi"><b>05 · COLLECT</b><span>Lands; enter the 4-digit code and hold to open the box</span></div>
-        </div>
-      </div>
-    </div>
-    <div class="grid g3" style="margin-top:16px">
-      <div class="card reveal"><span class="label">Deliver to</span><h4>Your phone’s GPS, Swiggy-style</h4><p>Use my location or pick on the map. The drone never lands on a raw phone fix, which can be 10 m or more off: it goes to a building entrance or pad site and shows how far you walk.</p></div>
-      <div class="card reveal"><span class="label">Speed</span><h4>Standard 10 m/s · Express 15 m/s</h4><p>These are the cruise speeds configured in the browser demo. Loaded speed and stopping distance need flight measurement.</p></div>
-      <div class="card reveal"><span class="label">Payload</span><h4>80 g box, 300 g combined in demo</h4><p>The weight bar uses fictional hardware and cargo allowances. Weigh the completed assembly and test the loaded aircraft to establish an actual allowance.</p></div>
-      <div class="card reveal"><span class="label">Range</span><h4>500 m from the Central Pad</h4><p>The demo applies a 500 m route limit from the Central Pad. Physical radio coverage and loaded range are unmeasured.</p></div>
-      <div class="card reveal"><span class="label">Operator</span><h4>Approve, decline, recall</h4><p>The operator console lists each order with items, weight, drop point, speed and battery. During the outbound flight the operator can recall the drone, which flies back from where it is.</p></div>
-      <div class="card reveal"><span class="label">On the real drone</span><h4>Ground handoff after disarming</h4><p>The CAD shows an MG90S actuator and a removable transit pin. The real output mapping and ground-only interlock need bench verification.</p></div>
-    </div>
-    <div class="cta-row reveal" style="margin-top:16px"><a class="btn primary" href="app/">Try NAVI Drop in the demo app ↗</a></div>
 
     <div class="sub-head reveal"><h3>Algorithms</h3><p>Small, inspectable methods — each one testable without an aircraft.</p></div>
     <div class="grid g3">

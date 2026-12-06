@@ -60,6 +60,10 @@ function build(D) {
     return { name, ents, cat, pad: best.pad, ent: best.ent, fromPad: best.d, gateEnt: gate.ent, fromGate: gate.d };
   }).sort((a, b) => a.name.localeCompare(b.name));
 
+  function routeBetween(start, end) {
+    const nodes = pathOf(from(start).prev, start, end);
+    return nodes && { nodes, coords: nodes.map(id => N[id]), m: pathLen(nodes) };
+  }
   function route(dest, origin = 'pad') {
     const s = origin === 'gate' ? GATE : dest.pad.id, t = origin === 'gate' ? dest.gateEnt : dest.ent;
     const p = pathOf(from(s).prev, s, t) || [s];
@@ -98,5 +102,5 @@ function build(D) {
   const riskNodes = D.nodes.filter(([, la, lo]) => inFence([la, lo]) && fenceDist([la, lo]) < 25).map(([id]) => id);
   const networkKm = edges.reduce((s, [a, b]) => s + metres(N[a], N[b]), 0) / 1000;
 
-  return { D, N, ADJ, edges, pads, dests, route, splitLegs, xy, inFence, fenceDist, riskNodes, networkKm, GATE };
+  return { D, N, ADJ, edges, pads, dests, route, routeBetween, splitLegs, xy, inFence, fenceDist, riskNodes, networkKm, GATE };
 }

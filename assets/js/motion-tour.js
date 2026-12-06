@@ -143,7 +143,7 @@ export function initMotionTour(model) {
       else position = lower + clamp((line - centers[lower]) / (centers[lower + 1] - centers[lower]));
       const index = Math.round(position);
       if (media.matches) position = index;
-      $('tour-count').textContent = String(index + 1).padStart(2, '0') + ' / 07 · ' + chapters[index].title;
+      $('inspection-count').textContent = String(index + 1).padStart(2, '0') + ' / 07 · ' + chapters[index].title;
       cards.forEach((card, i) => card.classList.toggle('is-active', i === index));
       stops.forEach((stop, i) => {
         if (i === index) stop.setAttribute('aria-current', 'step');
@@ -182,6 +182,10 @@ export function initMotionTour(model) {
     const line = innerHeight * (matchMedia('(max-width: 960px)').matches ? .73 : .53);
     window.scrollBy({ top: rect.top + rect.height / 2 - line, behavior: media.matches ? 'instant' : 'smooth' });
   }));
+  $('drop-cad').addEventListener('click', () => {
+    playing = !media.matches;
+    shotButtons.find(button => button.dataset.shot === 'handoff').click();
+  });
   const requested = new URLSearchParams(location.search).get('view');
   const requestedButton = shotButtons.find(button => button.dataset.shot === requested);
   if (requestedButton) requestedButton.click();

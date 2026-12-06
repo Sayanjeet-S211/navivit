@@ -31,7 +31,7 @@ def inline_images(text: str) -> str:
     )
 
 
-modules = ['main', 'data', 'delivery', 'motion-tour', 'delivery-parts', 'delivery-renderer', 'campus', 'graph', 'hud']
+modules = ['main', 'data', 'delivery', 'motion-tour', 'drop-tour', 'delivery-parts', 'delivery-renderer', 'campus', 'graph', 'hud']
 imports = {}
 for module in modules:
     src = (SITE / f'assets/js/{module}.js').read_text(encoding='utf-8')

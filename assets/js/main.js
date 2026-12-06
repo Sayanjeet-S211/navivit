@@ -304,6 +304,9 @@ initPacingSchematic();
 drawHysteresis();
 initReveal();
 
+import('./drop-tour.js').then(module => module.initDropTour()).catch(() => {
+  document.getElementById('drop-phase-copy').textContent = 'The route preview could not load. Open the visitor app below to try a delivery.';
+});
 import('./campus.js').then(m => m.initCampus()).catch(err => console.error('Campus module failed', err));
 import('./hud.js').then(m => m.initHud()).catch(err => console.error('Telemetry module failed', err));
 
