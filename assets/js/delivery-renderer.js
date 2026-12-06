@@ -23,8 +23,26 @@ export function project(camera, x, y, z) {
 }
 
 const displacement = (part, mix) => part.offset.map(v => v * mix);
-const partColor = (part, mesh, selected) => part.code === selected ? [255, 195, 112] : mesh.color;
-const visiblePart = (part, state) => !state.isolate || part.code === state.selected;
+const layers = {
+  Structure: ['01A', '01B', '01C', '14'],
+  Propulsion: ['02A', '02B', '02C', '03', '04'],
+  Power: ['08', '09', '11'],
+  Parcel: ['15', '16', '17'],
+};
+const colors = { Structure: [160, 189, 205], Propulsion: [248, 155, 87], Avionics: [126, 225, 196], Power: [153, 168, 251], Parcel: [249, 205, 111] };
+export const subsystem = code => Object.keys(layers).find(key => layers[key].includes(code)) ?? 'Avionics';
+const partColor = (part, mesh, state) => state.handoff && mesh.motion === 1 ? [238, 173, 105]
+  : state.handoff && mesh.motion === 2 ? [142, 244, 210]
+  : part.code === state.selected ? [255, 195, 112]
+  : state.colors ? colors[part.layer] : mesh.color;
+
+// Both renderers and hit testing rotate vertices around the same CAD axes.
+function rotation(model, part, mesh, state) {
+  if (mesh.motion === 1) return [model.doorPivot, state.door];
+  if (part.code === '04') return [part.center, part.spinDirection * (state.rotor || 0)];
+  return [[0, 0, 0], 0];
+}
+const visiblePart = (part, state) => (!state.layer || state.layer === part.layer) && (!state.isolate || part.code === state.selected);
 const visibleMesh = (mesh, state) => mesh.motion !== 2 || state.pin;
 
 function webglRenderer(canvas, gl, model) {
@@ -74,11 +92,12 @@ function webglRenderer(canvas, gl, model) {
     ['right', 'up', 'forward', 'center', 'shift', 'hinge', 'scale', 'door', 'color']
       .map(name => [name, gl.getUniformLocation(program, name)])
   );
-  gl.uniform3fv(uniform.hinge, model.doorPivot);
+  const arrays = new Map();
   for (const part of model.parts) {
     for (const mesh of part.meshes) {
-      mesh.vao = gl.createVertexArray();
-      gl.bindVertexArray(mesh.vao);
+      const vao = gl.createVertexArray();
+      arrays.set(mesh, vao);
+      gl.bindVertexArray(vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, mesh.positions, gl.STATIC_DRAW);
       gl.enableVertexAttribArray(attr);
@@ -93,29 +112,29 @@ function webglRenderer(canvas, gl, model) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     for (const key of ['right', 'up', 'forward', 'center']) gl.uniform3fv(uniform[key], camera[key]);
     gl.uniform2f(uniform.scale, 2 * camera.scale * ratio / canvas.width, 2 * camera.scale * ratio / canvas.height);
-    const cos = Math.cos(state.door), sin = Math.sin(state.door);
     for (const part of model.parts) {
       if (!visiblePart(part, state)) continue;
       gl.uniform3fv(uniform.shift, displacement(part, state.separation));
       for (const mesh of part.meshes) {
         if (!visibleMesh(mesh, state)) continue;
-        gl.uniform2f(uniform.door, mesh.motion === 1 ? cos : 1, mesh.motion === 1 ? sin : 0);
-        gl.uniform3fv(uniform.color, partColor(part, mesh, state.selected).map(c => c / 255));
-        gl.bindVertexArray(mesh.vao);
+        const [pivot, angle] = rotation(model, part, mesh, state);
+        gl.uniform3fv(uniform.hinge, pivot);
+        gl.uniform2f(uniform.door, Math.cos(angle), Math.sin(angle));
+        gl.uniform3fv(uniform.color, partColor(part, mesh, state).map(c => c / 255));
+        gl.bindVertexArray(arrays.get(mesh));
         gl.drawElements(gl.TRIANGLES, mesh.indices.length, gl.UNSIGNED_SHORT, 0);
       }
     }
   };
 }
 
-function projectedMesh(mesh, units, pivot, shift, camera, state) {
+function projectedMesh(mesh, units, [pivot, angle], shift, camera) {
   const points = mesh.points ??= new Float32Array(mesh.positions.length);
   const [rx, ry, rz] = camera.right;
   const [ux, uy, uz] = camera.up;
   const [fx, fy, fz] = camera.forward;
   const [sx, sy, sz] = shift.map((v, i) => v - camera.center[i]);
-  const cos = mesh.motion === 1 ? Math.cos(state.door) : 1;
-  const sin = mesh.motion === 1 ? Math.sin(state.door) : 0;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
   const [hx, hy] = pivot;
   const width = camera.width / 2, height = camera.height / 2, scale = camera.scale;
   for (let i = 0; i < points.length; i += 3) {
@@ -135,7 +154,7 @@ function eachVisibleMesh(model, camera, state, visit) {
     if (!visiblePart(part, state)) continue;
     const shift = displacement(part, state.separation);
     for (const mesh of part.meshes) {
-      if (visibleMesh(mesh, state)) visit(part, mesh, projectedMesh(mesh, model.units, model.doorPivot, shift, camera, state));
+      if (visibleMesh(mesh, state)) visit(part, mesh, projectedMesh(mesh, model.units, rotation(model, part, mesh, state), shift, camera));
     }
   }
 }
@@ -150,7 +169,7 @@ function softwareRenderer(canvas, model) {
     const lx = dot(camera.right, light), ly = dot(camera.up, light), lz = dot(camera.forward, light);
     const scale = camera.scale;
     eachVisibleMesh(model, camera, state, (part, mesh, p) => {
-      const rgb = partColor(part, mesh, state.selected);
+      const rgb = partColor(part, mesh, state);
       const key = rgb.join(',');
       if (!colors.has(key)) colors.set(key, Array.from({ length: 16 }, (_, i) => {
         const shade = 0.58 + i * 0.46 / 15;

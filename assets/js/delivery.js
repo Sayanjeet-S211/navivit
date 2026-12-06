@@ -1,5 +1,7 @@
 import { catalog } from './delivery-parts.js';
-import { cameraAt, createRenderer, pickPart, project } from './delivery-renderer.js';
+import { cameraAt, createRenderer, pickPart, project, subsystem } from './delivery-renderer.js';
+
+import { initMotionTour } from './motion-tour.js';
 
 const $ = id => document.getElementById(id);
 const views = {
@@ -26,8 +28,11 @@ async function loadMesh() {
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(unpacked, 4, length)));
   let offset = 4 + length;
   const view = new DataView(unpacked);
-  const parts = header.parts.map(([name, delta, , descriptors]) => ({
+  const parts = header.parts.map(([name, delta, center, descriptors]) => ({
     code: name.split(' ')[0],
+    layer: subsystem(name.split(' ')[0]),
+    center,
+    spinDirection: name.includes(' CCW ') ? 1 : -1,
     offset: delta,
     meshes: descriptors.map(([color, motion, vertices, triangles]) => {
       const positions = new Int16Array(vertices * 3);
@@ -72,16 +77,25 @@ export async function initDelivery() {
   const target = { ...initial }, current = { ...initial };
   const state = { selected: '', isolate: false, pin: true };
   let preset = 'assembly', viewpoint = 'iso', frame, model, renderer, camera;
-  let startPointer;
+  const spots = $('part-hotspots'), dims = $('cad-dimensions'), layer = $('delivery-layer');
+  let startPointer, inView = false, lastTime = 0;
+  state.rotor = 0;
+  const spin = $('tg-spin'), auto = $('tg-orbit');
+  const pressed = button => button.getAttribute('aria-pressed') === 'true';
+  const markers = [];
   Object.entries(catalog).forEach(([code, [title]]) => select.add(new Option(`${code} · ${title}`, code)));
   const activeButtons = (attribute, value) => document.querySelectorAll(`[data-${attribute}]`).forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset[attribute] === value));
   });
 
-  function draw() {
+  function draw(time) {
     frame = undefined;
     const { width, height } = stage.getBoundingClientRect();
-    if (!renderer || !width || !height) return;
+    if (!renderer || !width || !height || !inView || document.hidden) { lastTime = 0; return; }
+    const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.25) : 0;
+    lastTime = time;
+    if (pressed(auto) && !startPointer) target.azimuth += dt * 0.42;
+    if (pressed(spin)) state.rotor += dt * 4.4;
     const animate = !reduced && !startPointer;
     const smoothing = renderer.mode === 'WebGL' ? 0.19 : 0.30;
     let pending = false;
@@ -109,7 +123,27 @@ export async function initDelivery() {
         motorOverlay.querySelector(`[data-marker="${key}"]`).style.transform = `translate(${x}px, ${y}px)`;
       }
     }
-    if (pending) frame = requestAnimationFrame(draw);
+    if (!spots.hidden) {
+      for (const [part, button] of markers) {
+        const [x, y] = project(camera, ...part.center.map((n, i) => n + part.offset[i] * current.separation));
+        button.hidden = !!(state.layer && part.layer !== state.layer || state.isolate && part.code !== state.selected);
+        button.style.left = x + 'px';
+        button.style.top = y + 'px';
+      }
+    }
+    if (!dims.hidden) {
+      // Show the nominal measurement on the assembled geometry only.
+      const ends = ['M1', 'M2'].map(key => project(camera, ...motors[key]));
+      const line = dims.querySelector('line'), label = dims.querySelector('text');
+      ends.forEach(([x, y], i) => {
+        line.setAttribute('x' + (i+1), x);
+        line.setAttribute('y' + (i+1), y);
+      });
+      label.setAttribute('x', (ends[0][0] + ends[1][0]) / 2);
+      label.setAttribute('y', (ends[0][1] + ends[1][1]) / 2 - 8);
+    }
+    if (pending || pressed(spin) || pressed(auto)) frame = requestAnimationFrame(draw);
+    else lastTime = 0;
   }
   function redraw() {
     if (renderer && frame === undefined) frame = requestAnimationFrame(draw);
@@ -144,6 +178,7 @@ export async function initDelivery() {
     redraw();
   }
   function setSeparation(value) {
+    if (value > 0) { dims.hidden = true; $('tg-dims').setAttribute('aria-pressed', 'false'); }
     slider.value = value;
     target.separation = value / 100;
     percent.value = `${value}%`;
@@ -162,6 +197,11 @@ export async function initDelivery() {
   }
   function setPreset(name) {
     preset = name;
+    dims.hidden = true;
+    $('tg-dims').setAttribute('aria-pressed', 'false');
+    state.layer = layer.value = '';
+    auto.setAttribute('aria-pressed', 'false');
+    if (name === 'cargo') spin.setAttribute('aria-pressed', 'false');
     setSeparation(name === 'exploded' ? 100 : 0);
     target.zoom = name === 'cargo' ? 1.65 : 1;
     target.center = name === 'cargo' ? [0, 45, -5] : initial.center;
@@ -181,6 +221,7 @@ export async function initDelivery() {
     redraw();
   }
   function orbit(dx, dy) {
+    auto.setAttribute('aria-pressed', 'false');
     target.azimuth -= dx;
     target.elevation = clamp(target.elevation + dy, -1.38, Math.PI / 2);
     if (viewpoint) { viewpoint = ''; activeButtons('view', ''); }
@@ -190,6 +231,7 @@ export async function initDelivery() {
 
   document.querySelectorAll('[data-preset]').forEach(button => button.addEventListener('click', () => setPreset(button.dataset.preset)));
   document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
+    auto.setAttribute('aria-pressed', 'false');
     changeView(button.dataset.view);
     motorOverlay.hidden = preset !== 'motors' || viewpoint !== 'top';
     redraw();
@@ -203,22 +245,57 @@ export async function initDelivery() {
     activeButtons('preset', value === 0 ? 'assembly' : value === 100 ? 'exploded' : '');
     setSeparation(value);
   });
-  select.addEventListener('change', () => setPart(select.value));
+  function inspect(code) {
+    if (code && state.layer && subsystem(code) !== state.layer) layer.value = state.layer = '';
+    setPart(code);
+  }
+  select.addEventListener('change', () => inspect(select.value));
+  layer.addEventListener('change', () => {
+    state.layer = layer.value;
+    if (state.layer) { dims.hidden = true; $('tg-dims').setAttribute('aria-pressed', 'false'); }
+    if (state.selected && state.layer && subsystem(state.selected) !== state.layer) setPart('');
+    redraw();
+  });
+  for (const id of ['tg-spin', 'tg-orbit', 'tg-hotspots', 'tg-dims', 'tg-colors']) {
+    const button = $(id);
+    button.addEventListener('click', () => {
+      const on = !pressed(button);
+      if (id === 'tg-dims' && on) { setPreset('assembly'); changeView('top'); }
+      button.setAttribute('aria-pressed', String(on));
+      if (id === 'tg-dims') dims.hidden = !on;
+      if (id === 'tg-hotspots') spots.hidden = !on;
+      if (id === 'tg-colors') state.colors = on;
+      if (id === 'tg-orbit' && on) { viewpoint = ''; activeButtons('view', ''); motorOverlay.hidden = true; }
+      redraw();
+    });
+  }
   isolate.addEventListener('change', () => { state.isolate = isolate.checked; redraw(); });
   pin.addEventListener('click', () => { state.pin = !state.pin; syncHandoff(); redraw(); });
   door.addEventListener('click', () => { target.door = target.door ? 0 : 1.75; syncHandoff(); redraw(); });
-  window.addEventListener('navi:select-part', event => setPart(event.detail.id));
+  window.addEventListener('navi:select-part', event => inspect(event.detail.id));
 
   setPart(window.naviPendingPart ?? select.value);
   try {
     model = await loadMesh();
+    initMotionTour(model);
+    for (const code of ['04','06','08','14','15','16']) {
+      const part = model.parts.find(p => p.code === code);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = code;
+      button.title = catalog[code][0];
+      button.setAttribute('aria-label', 'Inspect ' + button.title);
+      button.addEventListener('click', () => inspect(code));
+      spots.append(button);
+      markers.push([part, button]);
+    }
     renderer = createRenderer($('delivery-canvas'), model);
     stage.dataset.renderer = renderer.mode;
     status.hidden = true;
     syncHandoff();
   } catch (error) {
     console.error('Delivery model could not be loaded', error);
-    status.textContent = 'Interactive CAD unavailable. The original assembly render is shown.';
+    status.textContent = $('shot-caption').textContent = 'Interactive CAD unavailable. Showing the assembly render.';
     return;
   }
   const canvas = renderer.canvas;
@@ -258,6 +335,12 @@ export async function initDelivery() {
     event.preventDefault();
     zoom(Math.exp(clamp(-event.deltaY / 400, -0.2, 0.2)));
   }, { passive: false });
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    lastTime = 0;
+    if (inView) redraw();
+  }).observe(stage);
+  document.addEventListener('visibilitychange', () => { lastTime = 0; redraw(); });
   new ResizeObserver(redraw).observe(stage);
   redraw();
 }

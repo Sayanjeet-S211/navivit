@@ -1,0 +1,190 @@
+import { cameraAt, createRenderer, project } from './delivery-renderer.js';
+
+const $ = id => document.getElementById(id);
+const clamp = value => Math.max(0, Math.min(1, value));
+const ease = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => a + (b - a) * t;
+const turn = Math.PI * 2;
+const shots = { orbit: 18, explode: 11, handoff: 12 };
+const base = { azimuth: .57, elevation: .38, zoom: 1, separation: 0, center: [0, 0, 30], door: 0, pin: true, rotor: 0 };
+const chapters = [
+  { title: 'Assembly' },
+  { title: 'Structure', azimuth: .98, elevation: .15, separation: .28, selected: '01A' },
+  { title: 'Propulsion', azimuth: .05, elevation: 1.42, separation: .08, selected: '04' },
+  { title: 'Avionics', azimuth: -.8, elevation: .35, zoom: 1.16, separation: .86, selected: '05' },
+  { title: 'Navigation', azimuth: -1.19, elevation: .37, zoom: 1.32, center: [-18, 14, 98], separation: .28, selected: '06' },
+  { title: 'Parcel bay', azimuth: -.47, elevation: .04, zoom: 1.64, center: [0, 42, -1], door: 1.75, pin: false, selected: '15' },
+  { title: 'Exploded assembly', azimuth: .64, elevation: .33, separation: 1, center: [0, 0, 60] },
+].map(chapter => ({ ...base, ...chapter }));
+
+function heroPose(shot, phase) {
+  const state = { ...base };
+  if (shot === 'orbit') {
+    state.zoom = .91;
+    state.azimuth += phase * turn;
+    state.elevation += .13 * Math.sin(phase * turn);
+    state.center = [0, 0, 30 + 5 * Math.sin(phase * turn * 2)];
+    state.rotor = phase * turn * 12;
+    return [state, 'Assembled · orbiting the airframe', '15', 'Parcel bay'];
+  }
+  if (shot === 'explode') {
+    state.separation = (1 - Math.cos(phase * turn)) / 2;
+    state.azimuth += .46 * Math.sin(phase * turn);
+    state.center = [0, 0, 30 + 32 * state.separation];
+    return [state, Math.round(state.separation * 100) + '% separation', '08', 'Top-deck battery'];
+  }
+  const opens = ease((phase - .24) / .22), closes = ease((phase - .65) / .21);
+  state.azimuth = -.45;
+  state.elevation = .07;
+  state.zoom = 2.65;
+  state.handoff = true;
+  state.center = [0, 40, 0];
+  state.pin = phase < .18 || phase >= .90;
+  state.door = 1.75 * (opens - closes);
+  const caption = phase < .18 ? 'Landed and disarmed · pin fitted' : phase < .24 ? 'Transit pin removed'
+    : phase < .46 ? 'Front door opening' : phase < .65 ? 'Door open · parcel pickup'
+    : phase < .86 ? 'Front door closing' : phase < .90 ? 'Door closed' : 'Transit pin refitted';
+  return [state, caption, state.pin ? '17' : '15', state.pin ? 'Transit pin' : 'Door hinge'];
+}
+
+function storyPose(position, rotor) {
+  const left = Math.floor(position), right = Math.min(left + 1, chapters.length - 1);
+  const t = ease((position - left - .19) / .62);
+  const a = chapters[left], b = chapters[right], active = t < .5 ? a : b;
+  const state = { ...active, rotor: active.title === 'Propulsion' ? rotor : 0 };
+  for (const key of ['azimuth', 'elevation', 'zoom', 'separation', 'door']) state[key] = mix(a[key], b[key], t);
+  state.center = a.center.map((v, i) => mix(v, b.center[i], t));
+  return state;
+}
+
+export function initMotionTour(model) {
+  const hero = $('hero-screen'), story = $('story-screen'), tag = $('model-tag');
+  const play = $('motion-play'), scrub = $('shot-time'), caption = $('shot-caption');
+  const shotButtons = [...document.querySelectorAll('[data-shot]')];
+  const cards = [...document.querySelectorAll('.chapter[data-chapter]')];
+  const stops = [...document.querySelectorAll('.tour-stops a')];
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  const renderer = createRenderer($('tour-canvas'), model), canvas = renderer.canvas;
+  let active, shot = 'orbit', playing = !media.matches, phase = 0, position = 0, storyRotor = 0;
+  let frame = 0, previous = 0, lastRender = 0, dirty = true;
+
+  function playback() {
+    play.disabled = false;
+    play.textContent = playing ? 'Ⅱ  Pause' : '▷  Play';
+    play.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation');
+  }
+  function redraw() {
+    dirty = true;
+    if (!frame && active && !document.hidden) frame = requestAnimationFrame(draw);
+  }
+  function draw(now) {
+    frame = 0;
+    if (!active || document.hidden) { previous = 0; return; }
+    const dt = previous ? Math.min((now - previous) / 1000, .4) : 0;
+    previous = now;
+    const moving = active === hero ? playing : Math.round(position) === 2 && !media.matches;
+    if (active === hero && playing) phase = (phase + dt / shots[shot]) % 1;
+    if (active === story && moving) storyRotor += dt * 4.4;
+    const interval = renderer.mode === 'WebGL' ? 1000 / 40 : 1000 / 8;
+    if (dirty || now - lastRender >= interval) {
+      lastRender = now;
+      dirty = false;
+      const state = active === hero ? heroPose(shot, phase) : [storyPose(position, storyRotor)];
+      const [pose, description, code, name] = state;
+      const width = active.clientWidth, height = active.clientHeight;
+      if (width && height) {
+        const ratio = Math.min(devicePixelRatio, renderer.mode === 'WebGL' ? 1.6 : 1);
+        const w = Math.round(width * ratio), h = Math.round(height * ratio);
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+        const camera = cameraAt(width, height, pose);
+        renderer.draw(camera, pose, ratio);
+        if (active === hero) {
+          const part = model.parts.find(p => p.code === code);
+          const anchor = shot === 'handoff' && !pose.pin ? model.doorPivot : part.center;
+          const point = anchor.map((n, i) => n + part.offset[i] * pose.separation);
+          const [x, y] = project(camera, ...point);
+          tag.textContent = name;
+          tag.classList.toggle('tag-above', shot === 'handoff');
+          tag.style.left = x + 'px';
+          tag.style.top = y + 'px';
+          caption.textContent = description;
+          scrub.value = Math.round(phase * 1000);
+          scrub.setAttribute('aria-valuetext', description);
+        }
+        active.dataset.ready = 'true';
+      }
+    }
+    if (moving) frame = requestAnimationFrame(draw);
+    else previous = 0;
+  }
+
+  function measure() {
+    const vh = window.innerHeight;
+    const screen = [hero, story].find(element => {
+      const r = element.getBoundingClientRect();
+      return r.bottom > 0 && r.top < vh;
+    });
+    if (screen !== active) {
+      if (active) delete active.dataset.ready;
+      active = screen;
+      previous = 0;
+      tag.hidden = active !== hero;
+      if (active) active.append(canvas);
+    }
+    if (active === story) {
+      const centers = cards.map(card => {
+        const r = card.querySelector('.chapter-card').getBoundingClientRect();
+        return r.top + r.height / 2;
+      });
+      const line = vh * (matchMedia('(max-width: 960px)').matches ? .73 : .53);
+      const lower = centers.filter(center => center <= line).length - 1;
+      if (lower < 0) position = 0;
+      else if (lower === cards.length - 1) position = lower;
+      else position = lower + clamp((line - centers[lower]) / (centers[lower + 1] - centers[lower]));
+      const index = Math.round(position);
+      if (media.matches) position = index;
+      $('tour-count').textContent = String(index + 1).padStart(2, '0') + ' / 07 · ' + chapters[index].title;
+      cards.forEach((card, i) => card.classList.toggle('is-active', i === index));
+      stops.forEach((stop, i) => {
+        if (i === index) stop.setAttribute('aria-current', 'step');
+        else stop.removeAttribute('aria-current');
+      });
+    }
+    redraw();
+  }
+  let scrollFrame = 0;
+  window.addEventListener('scroll', () => {
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; measure(); });
+  }, { passive: true });
+  new ResizeObserver(measure).observe(hero);
+  new ResizeObserver(measure).observe(story);
+  document.addEventListener('visibilitychange', () => { previous = 0; if (!document.hidden) measure(); });
+  media.addEventListener('change', () => { playing = !media.matches; playback(); measure(); });
+  play.addEventListener('click', () => { playing = !playing; previous = 0; playback(); redraw(); });
+  scrub.addEventListener('input', () => {
+    playing = false;
+    phase = Number(scrub.value) / 1000;
+    playback();
+    redraw();
+  });
+  shotButtons.forEach(button => button.addEventListener('click', () => {
+    shot = button.dataset.shot;
+    phase = shot === 'explode' ? .20 : 0;
+    previous = 0;
+    if (media.matches && shot === 'handoff') phase = .54;
+    shotButtons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    playback();
+    redraw();
+  }));
+  stops.forEach((stop, i) => stop.addEventListener('click', event => {
+    event.preventDefault();
+    const rect = cards[i].querySelector('.chapter-card').getBoundingClientRect();
+    const line = innerHeight * (matchMedia('(max-width: 960px)').matches ? .73 : .53);
+    window.scrollBy({ top: rect.top + rect.height / 2 - line, behavior: media.matches ? 'instant' : 'smooth' });
+  }));
+  const requested = new URLSearchParams(location.search).get('view');
+  const requestedButton = shotButtons.find(button => button.dataset.shot === requested);
+  if (requestedButton) requestedButton.click();
+  playback();
+  measure();
+}

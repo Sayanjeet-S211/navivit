@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
-<a class="sr-only" href="#concept">Skip to content</a>
+<a class="sr-only" href="#top">Skip to content</a>
 
 <header class="site-header">
   <a class="brand" href="#top" aria-label="NAVI home"><span class="brandmark">N</span><span>NAVI<small>NAVIGATION ASSISTANT FOR VISITOR INTERACTION</small></span></a>
@@ -46,11 +46,11 @@
   </div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <span class="eyebrow">Autonomous campus guidance quadcopter</span>
-      <h1>A guide you simply <em>follow.</em></h1>
+      <span class="eyebrow">NAVI / F450 delivery airframe</span>
+      <h1>Meet the <em>delivery F450.</em></h1>
       <p class="lead">NAVI’s demo plans a route across VIT Chennai and simulates a drone leading a visitor to their destination. The F450 delivery design adds a parcel bay for handoff after landing.</p>
       <div class="cta-row">
-        <a class="btn primary" href="#airframe">Explore the delivery model ↓</a>
+        <a class="btn primary" href="#scrolly">Take the seven-part CAD tour ↓</a>
         <a class="btn" href="#telemetry">Run the pacing simulation</a>
         <a class="btn" href="app/">Open the visitor app (demo)</a>
       </div>
@@ -62,9 +62,21 @@
         <div><dd>₹15k</dd><dt>Early build target</dt></div>
       </dl>
     </div>
-    <figure class="hero-visual delivery-hero">
-      <img src="assets/img/delivery-hero.webp" alt="CAD render of the F450 with red front arms, tall skids and an underbody parcel enclosure" width="1250" height="736" fetchpriority="high">
-      <figcaption>F450 DELIVERY ASSEMBLY · CAD RENDER</figcaption>
+    <figure class="hero-visual motion-deck" id="flight-deck">
+      <div class="motion-heading"><span>F450 / MODEL VIEW</span><button type="button" id="motion-play" class="motion-play" disabled>Play motion</button></div>
+      <div class="motion-screen" id="hero-screen">
+        <img class="motion-poster" src="assets/img/delivery-hero.webp" alt="F450 delivery assembly with four propellers, tall skids and a fixed parcel bay" width="1250" height="736" fetchpriority="high">
+        <canvas id="tour-canvas" role="img" aria-label="Animated view of the F450 delivery CAD"></canvas>
+        <span class="model-tag" id="model-tag" hidden></span>
+      </div>
+      <figcaption class="motion-console">
+        <div class="shot-select" role="group" aria-label="Model animation">
+          <button type="button" data-shot="orbit" aria-pressed="true">Flyaround</button>
+          <button type="button" data-shot="explode" aria-pressed="false">Exploded view</button>
+          <button type="button" data-shot="handoff" aria-pressed="false">Parcel handoff</button>
+        </div>
+        <div class="shot-timeline"><span id="shot-caption">Loading delivery CAD…</span><label>Scrub animation<input type="range" id="shot-time" min="0" max="1000" value="0" aria-label="Scrub animation"></label></div>
+      </figcaption>
     </figure>
   </div>
 </section>
@@ -158,6 +170,26 @@
       <p class="lead">Explore the delivery assembly from the team’s Fusion STEP exports. The top deck carries the battery and the fixed parcel enclosure sits between the tall skids.</p>
     </div>
 
+    <div class="tour-links"><a class="btn" href="#atelier">Skip to the hands-on explorer ↓</a></div>
+    <div class="scrolly" id="scrolly" aria-label="Scroll through seven CAD views">
+      <div class="scrolly-stage">
+        <div class="stage-box">
+          <div class="stage-hud"><span>CAD INSPECTION</span><b id="tour-count">01 / 07 · Assembly</b></div>
+          <div id="story-screen" class="motion-screen"><img class="motion-poster" loading="lazy" src="assets/img/delivery-hero.webp" alt="Assembled F450 delivery airframe"></div>
+          <nav class="tour-stops" aria-label="Inspection chapters"><a href="#inspection-1" aria-label="Chapter 1, Assembly">1</a><a href="#inspection-2" aria-label="Chapter 2, Structure">2</a><a href="#inspection-3" aria-label="Chapter 3, Propulsion">3</a><a href="#inspection-4" aria-label="Chapter 4, Avionics">4</a><a href="#inspection-5" aria-label="Chapter 5, Navigation">5</a><a href="#inspection-6" aria-label="Chapter 6, Parcel bay">6</a><a href="#inspection-7" aria-label="Chapter 7, Exploded assembly">7</a></nav>
+        </div>
+      </div>
+      <div class="scrolly-steps">
+          <article class="chapter" id="inspection-1" data-chapter="0"><div class="chapter-card"><span class="label">01 / 07 · Assembly</span><h3>Meet the delivery airframe</h3><p>Follow the red arms to the front. The battery rides on top and the fixed parcel bay hangs between the skids.</p></div></article>
+          <article class="chapter" id="inspection-2" data-chapter="1"><div class="chapter-card"><span class="label">02 / 07 · Structure</span><h3>Look between the decks</h3><p>The upper plate carries the battery. The lower plate distributes power to the four arms and supports the parcel assembly.</p></div></article>
+          <article class="chapter" id="inspection-3" data-chapter="2"><div class="chapter-card"><span class="label">03 / 07 · Propulsion</span><h3>Watch the propeller pairs</h3><p>Viewed from above, the front-right and rear-left propellers turn counterclockwise. The other diagonal turns clockwise. The animation slows the rotation so you can follow it.</p></div></article>
+          <article class="chapter" id="inspection-4" data-chapter="3"><div class="chapter-card"><span class="label">04 / 07 · Avionics</span><h3>Find the flight controller</h3><p>As the decks separate, the BotWing F405 appears near the centre. Selecting this part in the explorer shows its catalog entry and firmware reference.</p></div></article>
+          <article class="chapter" id="inspection-5" data-chapter="4"><div class="chapter-card"><span class="label">05 / 07 · Navigation</span><h3>Follow the GPS mast</h3><p>The folding mast lifts the GPS and compass above the top deck. The SiK telemetry radio, Wi-Fi module and RC receiver are separate parts.</p></div></article>
+          <article class="chapter" id="inspection-6" data-chapter="5"><div class="chapter-card"><span class="label">06 / 07 · Parcel bay</span><h3>See how the door opens</h3><p>For the proposed handoff, the aircraft lands and disarms. A person removes the transit pin before the front door swings open. Play the handoff on the first screen to see each step.</p></div></article>
+          <article class="chapter" id="inspection-7" data-chapter="6"><div class="chapter-card"><span class="label">07 / 07 · Exploded assembly</span><h3>Trace each part back to the frame</h3><p>The parts separate along the directions in the team’s exploded CAD export. Open the explorer to isolate a component or measure the wheelbase.</p></div></article>
+      </div>
+    </div>
+
     <div class="delivery-lab" id="atelier">
       <div class="delivery-top">
         <div><h3>Assembly explorer</h3><p class="fine">Drag to rotate. Select a part to highlight it.</p></div>
@@ -173,6 +205,8 @@
           <div class="delivery-stage" id="delivery-stage">
             <img src="assets/img/delivery-hero.webp" alt="CAD render of the assembled F450 delivery quadcopter" width="1250" height="736" loading="lazy">
             <canvas id="delivery-canvas" tabindex="0" aria-label="Interactive CAD view. Use arrow keys to rotate, plus and minus to zoom."></canvas>
+            <svg id="cad-dimensions" aria-hidden="true" hidden><line/><text text-anchor="middle">450 mm</text></svg>
+            <div id="part-hotspots" hidden></div>
             <div id="delivery-motor-overlay" aria-hidden="true" hidden>
               <span data-marker="M1">M1 ↺</span><span data-marker="M2">M2 ↺</span>
               <span data-marker="M3">M3 ↻</span><span data-marker="M4">M4 ↻</span>
@@ -195,6 +229,15 @@
           </div>
         </div>
         <aside class="delivery-inspector" aria-label="Part inspector">
+          <div class="inspect-tools" role="group" aria-label="Model overlays and motion">
+            <button class="btn sm" id="tg-hotspots" aria-pressed="false">Hotspots</button>
+            <button class="btn sm" id="tg-dims" aria-pressed="false">Dimensions</button>
+            <button class="btn sm" id="tg-colors" aria-pressed="false">Layer colours</button>
+            <button class="btn sm" id="tg-spin" aria-pressed="false">Spin props</button>
+            <button class="btn sm" id="tg-orbit" aria-pressed="false">Auto-orbit</button>
+          </div>
+          <label for="delivery-layer">Subsystem</label>
+          <select id="delivery-layer"><option value="">All subsystems</option><option>Structure</option><option>Propulsion</option><option>Avionics</option><option>Power</option><option>Parcel</option></select>
           <label for="delivery-part">Catalog part</label>
           <select id="delivery-part"><option value="">Entire assembly</option></select>
           <div id="delivery-part-detail" aria-live="polite">

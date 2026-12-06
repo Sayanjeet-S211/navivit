@@ -307,21 +307,8 @@ initReveal();
 import('./campus.js').then(m => m.initCampus()).catch(err => console.error('Campus module failed', err));
 import('./hud.js').then(m => m.initHud()).catch(err => console.error('Telemetry module failed', err));
 
-// Fetch the tessellated CAD before the airframe section enters view.
-const airframe = $('#airframe');
-let cadRequested = false;
-const loadCad = () => {
-  if (cadRequested) return;
-  cadRequested = true;
-  import('./delivery.js').then(module => module.initDelivery()).catch(error => {
-    console.error('Delivery explorer failed', error);
-    $('#delivery-status').textContent = 'Interactive CAD unavailable. The original assembly render is shown.';
-  });
-};
-const cadObserver = new IntersectionObserver(([entry]) => {
-  if (!entry.isIntersecting) return;
-  cadObserver.disconnect();
-  loadCad();
-}, { rootMargin: '1200px 0px' });
-cadObserver.observe(airframe);
-window.addEventListener('navi:select-part', loadCad);
+// The first-screen animation and inspection tour share a single CAD download.
+import('./delivery.js').then(module => module.initDelivery()).catch(error => {
+  console.error('Delivery explorer failed', error);
+  $('#delivery-status').textContent = $('#shot-caption').textContent = 'Interactive CAD unavailable. Showing the assembly render.';
+});
