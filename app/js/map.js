@@ -154,12 +154,33 @@ export class MapView {
   }
 
   setAircraft(a) {
-    this.aircraftLayer.clearLayers();
-    if (!a?.ll) return;
-    const label = a.stale ? `Last update ${a.ageText}` : '';
-    const m = L.marker(a.ll, { icon: L.divIcon({ className: 'mk-aircraft' + (a.stale ? ' stale' : ''), html: `<span style="transform:rotate(${Math.round(a.heading || 0)}deg)">${droneSvg(a.rover)}</span>`, iconSize: [34, 34], iconAnchor: [17, 17] }), keyboard: false, title: (a.rover ? 'Ground robot' : 'NAVI aircraft') + (a.stale ? ' (last known position)' : '') });
-    m.addTo(this.aircraftLayer);
-    if (label) m.bindTooltip(label, { permanent: true, direction: 'right', offset: [16, 0], className: 'tt-stale' }).openTooltip();
+    if (!a?.ll) {
+      if (this.aircraftMarker) this.aircraftLayer.removeLayer(this.aircraftMarker);
+      this.aircraftMarker = null;
+      return;
+    }
+    const rover = !!a.rover, stale = !!a.stale;
+    if (!this.aircraftMarker || this.aircraftRover !== rover) {
+      if (this.aircraftMarker) this.aircraftLayer.removeLayer(this.aircraftMarker);
+      const icon = L.divIcon({ className: 'mk-aircraft', html: '<span>' + droneSvg(rover) + '</span>', iconSize: [34, 34], iconAnchor: [17, 17] });
+      this.aircraftMarker = L.marker(a.ll, { icon, keyboard: false }).addTo(this.aircraftLayer);
+      this.aircraftRover = rover;
+      this.aircraftHeading = a.heading || 0;
+    }
+    const marker = this.aircraftMarker, el = marker.getElement();
+    marker.setLatLng(a.ll);
+    el.classList.toggle('stale', stale);
+    el.title = (rover ? 'Ground robot' : 'NAVI aircraft') + (stale ? ' (last known position)' : '');
+    // Keep heading continuous across north instead of rotating almost a full turn.
+    const angle = a.heading || 0;
+    this.aircraftHeading += ((angle - this.aircraftHeading) % 360 + 540) % 360 - 180;
+    el.firstElementChild.style.transform = 'rotate(' + this.aircraftHeading.toFixed(1) + 'deg)';
+    const tooltip = marker.getTooltip();
+    if (stale) {
+      const label = 'Last update ' + a.ageText;
+      if (!tooltip) marker.bindTooltip(label, { permanent: true, direction: 'right', offset: [16, 0], className: 'tt-stale' }).openTooltip();
+      else if (tooltip.getContent() !== label) marker.setTooltipContent(label);
+    } else if (tooltip) marker.unbindTooltip();
   }
 
   setLanding(ll) {

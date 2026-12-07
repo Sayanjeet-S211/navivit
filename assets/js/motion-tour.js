@@ -66,7 +66,7 @@ export function initMotionTour(model) {
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = createRenderer($('tour-canvas'), model), canvas = renderer.canvas;
   let active, shot = 'orbit', playing = !media.matches, phase = 0, position = 0, storyRotor = 0;
-  let frame = 0, previous = 0, lastRender = 0, dirty = true;
+  let frame = 0, previous = 0, dirty = true;
 
   function playback() {
     play.disabled = false;
@@ -85,9 +85,7 @@ export function initMotionTour(model) {
     const moving = active === hero ? playing : Math.round(position) === 2 && !media.matches;
     if (active === hero && playing) phase = (phase + dt / shots[shot]) % 1;
     if (active === story && moving) storyRotor += dt * 4.4;
-    const interval = renderer.mode === 'WebGL' ? 1000 / 40 : 1000 / 8;
-    if (dirty || now - lastRender >= interval) {
-      lastRender = now;
+    if (dirty || moving) {
       dirty = false;
       const state = active === hero ? heroPose(shot, phase) : [storyPose(position, storyRotor)];
       const [pose, description, code, name] = state;
@@ -103,11 +101,10 @@ export function initMotionTour(model) {
           const anchor = shot === 'handoff' && !pose.pin ? model.doorPivot : part.center;
           const point = anchor.map((n, i) => n + part.offset[i] * pose.separation);
           const [x, y] = project(camera, ...point);
-          tag.textContent = name;
+          if (tag.textContent !== name) tag.textContent = name;
           tag.classList.toggle('tag-above', shot === 'handoff');
-          tag.style.left = x + 'px';
-          tag.style.top = y + 'px';
-          caption.textContent = description;
+          tag.style.translate = x.toFixed(1) + 'px ' + y.toFixed(1) + 'px';
+          if (caption.textContent !== description) caption.textContent = description;
           scrub.value = Math.round(phase * 1000);
           scrub.setAttribute('aria-valuetext', description);
         }
@@ -169,6 +166,7 @@ export function initMotionTour(model) {
   });
   shotButtons.forEach(button => button.addEventListener('click', () => {
     shot = button.dataset.shot;
+    playing = !media.matches;
     phase = shot === 'explode' ? .20 : 0;
     previous = 0;
     if (media.matches && shot === 'handoff') phase = .54;

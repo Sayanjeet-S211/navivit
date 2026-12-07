@@ -48,21 +48,30 @@ const visibleMesh = (mesh, state) => mesh.motion !== 2 || state.pin;
 function webglRenderer(canvas, gl, model) {
   const vertex = `#version 300 es
     in vec3 position;
-    uniform vec3 right, up, forward, center, shift, hinge;
-    uniform vec2 scale, door;
+    in vec4 material;
+    uniform vec3 right, up, forward, center, shift, hinge, rotorHub, tint;
+    uniform vec2 scale, door, rotor;
+    uniform bool showPin, handoff;
     out vec3 world;
+    flat out vec3 color;
     void main() {
       vec3 p = position / ${model.units.toFixed(1)};
-      vec2 d = p.xy - hinge.xy;
-      p.xy = hinge.xy + mat2(door.x, door.y, -door.y, door.x) * d;
+      vec2 axis = material.w == 1.0 ? hinge.xy : rotorHub.xy;
+      vec2 rotation = material.w == 1.0 ? door : rotor;
+      p.xy = axis + mat2(rotation.x, rotation.y, -rotation.y, rotation.x) * (p.xy - axis);
       world = p + shift;
       vec3 v = world - center;
       gl_Position = vec4(dot(right, v) * scale.x, dot(up, v) * scale.y, -dot(forward, v) / 1800.0, 1.0);
+      if (material.w == 2.0 && !showPin) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      color = tint.r < 0.0 ? material.rgb : tint;
+      if (handoff && material.w == 1.0) color = vec3(238, 173, 105);
+      if (handoff && material.w == 2.0) color = vec3(142, 244, 210);
+      color /= 255.0;
     }`;
   const fragment = `#version 300 es
     precision highp float;
     in vec3 world;
-    uniform vec3 color;
+    flat in vec3 color;
     out vec4 pixel;
     void main() {
       vec3 normal = normalize(cross(dFdx(world), dFdy(world)));
@@ -87,43 +96,57 @@ function webglRenderer(canvas, gl, model) {
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
-  const attr = gl.getAttribLocation(program, 'position');
   const uniform = Object.fromEntries(
-    ['right', 'up', 'forward', 'center', 'shift', 'hinge', 'scale', 'door', 'color']
+    ['right', 'up', 'forward', 'center', 'shift', 'hinge', 'rotorHub', 'scale', 'door', 'rotor', 'tint', 'showPin', 'handoff']
       .map(name => [name, gl.getUniformLocation(program, name)])
   );
-  const arrays = new Map();
-  for (const part of model.parts) {
+  gl.uniform3fv(uniform.hinge, model.doorPivot);
+  // Material and motion travel with each vertex. All meshes of a part share one draw.
+  const meshes = model.parts.flatMap(part => part.meshes);
+  const positions = new Int16Array(meshes.reduce((n, mesh) => n + mesh.positions.length, 0));
+  const materials = new Uint8Array(positions.length / 3 * 4);
+  const indices = new Uint32Array(meshes.reduce((n, mesh) => n + mesh.indices.length, 0));
+  let vertexOffset = 0, index = 0;
+  const batches = model.parts.map(part => {
+    const start = index;
     for (const mesh of part.meshes) {
-      const vao = gl.createVertexArray();
-      arrays.set(mesh, vao);
-      gl.bindVertexArray(vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, mesh.positions, gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(attr);
-      gl.vertexAttribPointer(attr, 3, gl.SHORT, false, 0, 0);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
+      positions.set(mesh.positions, vertexOffset * 3);
+      const material = [...mesh.color, mesh.motion];
+      const count = mesh.positions.length / 3;
+      for (let i = vertexOffset; i < vertexOffset + count; i++) materials.set(material, i * 4);
+      for (const n of mesh.indices) indices[index++] = vertexOffset + n;
+      vertexOffset += count;
     }
+    return { part, start: start * indices.BYTES_PER_ELEMENT, count: index - start };
+  });
+  function attribute(name, data, size, type) {
+    const loc = gl.getAttribLocation(program, name);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, size, type, false, 0, 0);
   }
+  attribute('position', positions, 3, gl.SHORT);
+  attribute('material', materials, 4, gl.UNSIGNED_BYTE);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   return (camera, state, ratio) => {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     for (const key of ['right', 'up', 'forward', 'center']) gl.uniform3fv(uniform[key], camera[key]);
     gl.uniform2f(uniform.scale, 2 * camera.scale * ratio / canvas.width, 2 * camera.scale * ratio / canvas.height);
-    for (const part of model.parts) {
+    gl.uniform2f(uniform.door, Math.cos(state.door), Math.sin(state.door));
+    gl.uniform1i(uniform.showPin, state.pin ? 1 : 0);
+    gl.uniform1i(uniform.handoff, state.handoff ? 1 : 0);
+    for (const { part, start, count } of batches) {
       if (!visiblePart(part, state)) continue;
       gl.uniform3fv(uniform.shift, displacement(part, state.separation));
-      for (const mesh of part.meshes) {
-        if (!visibleMesh(mesh, state)) continue;
-        const [pivot, angle] = rotation(model, part, mesh, state);
-        gl.uniform3fv(uniform.hinge, pivot);
-        gl.uniform2f(uniform.door, Math.cos(angle), Math.sin(angle));
-        gl.uniform3fv(uniform.color, partColor(part, mesh, state).map(c => c / 255));
-        gl.bindVertexArray(arrays.get(mesh));
-        gl.drawElements(gl.TRIANGLES, mesh.indices.length, gl.UNSIGNED_SHORT, 0);
-      }
+      gl.uniform3fv(uniform.rotorHub, part.center);
+      const angle = part.code === '04' ? part.spinDirection * (state.rotor || 0) : 0;
+      gl.uniform2f(uniform.rotor, Math.cos(angle), Math.sin(angle));
+      gl.uniform3fv(uniform.tint, part.code === state.selected ? [255, 195, 112] : state.colors ? colors[part.layer] : [-1, -1, -1]);
+      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, start);
     }
   };
 }
@@ -161,46 +184,64 @@ function eachVisibleMesh(model, camera, state, visit) {
 
 function softwareRenderer(canvas, model) {
   const ctx = canvas.getContext('2d');
-  const colors = new Map();
+  const palettes = new Map();
+  let image, pixels, depth;
   return (camera, state, ratio) => {
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, camera.width, camera.height);
-    const faces = [];
+    const width = canvas.width, height = canvas.height;
+    if (!image || image.width !== width || image.height !== height) {
+      image = ctx.createImageData(width, height);
+      pixels = new Uint32Array(image.data.buffer);
+      depth = new Float32Array(width * height);
+    }
+    pixels.fill(0);
+    depth.fill(-Infinity);
     const lx = dot(camera.right, light), ly = dot(camera.up, light), lz = dot(camera.forward, light);
-    const scale = camera.scale;
-    eachVisibleMesh(model, camera, state, (part, mesh, p) => {
+    const scale = camera.scale * ratio;
+    const viewport = { ...camera, width, height, scale };
+    eachVisibleMesh(model, viewport, state, (part, mesh, points) => {
       const rgb = partColor(part, mesh, state);
-      const key = rgb.join(',');
-      if (!colors.has(key)) colors.set(key, Array.from({ length: 16 }, (_, i) => {
-        const shade = 0.58 + i * 0.46 / 15;
-        return `rgb(${rgb.map(c => Math.min(255, Math.round(c * shade + 7))).join(',')})`;
-      }));
-      const palette = colors.get(key);
-      const index = mesh.indices;
-      for (let j = 0; j < index.length; j += 3) {
-        const a = index[j] * 3, b = index[j + 1] * 3, c = index[j + 2] * 3;
-        const x1 = p[b] - p[a], x2 = p[c] - p[a];
-        const y1 = p[a + 1] - p[b + 1], y2 = p[a + 1] - p[c + 1];
-        const nz = x1 * y2 - y1 * x2;
-        if (nz < 0.22) continue;
-        const z1 = (p[b + 2] - p[a + 2]) * scale, z2 = (p[c + 2] - p[a + 2]) * scale;
-        const nx = y1 * z2 - z1 * y2, ny = z1 * x2 - x1 * z2;
-        const brightness = Math.max(0, Math.min(1, (nx * lx + ny * ly + nz * lz) / Math.hypot(nx, ny, nz)));
-        faces.push([p[a + 2] + p[b + 2] + p[c + 2], p, a, b, c, palette[Math.round(brightness * 15)]]);
+      const key = rgb[0] * 65536 + rgb[1] * 256 + rgb[2];
+      if (!palettes.has(key)) {
+        const rgba = new Uint8ClampedArray(32 * 4);
+        for (let i = 0; i < 32; i++) {
+          const shade = 0.58 + i * 0.46 / 31;
+          for (let j = 0; j < 3; j++) rgba[i * 4 + j] = rgb[j] * shade + 7;
+          rgba[i * 4 + 3] = 255;
+        }
+        palettes.set(key, new Uint32Array(rgba.buffer));
+      }
+      const palette = palettes.get(key), indices = mesh.indices;
+      for (let t = 0; t < indices.length; t += 3) {
+        const a = indices[t] * 3, b = indices[t + 1] * 3, c = indices[t + 2] * 3;
+        const ax = points[a], ay = points[a+1], az = points[a+2];
+        const bx = points[b], by = points[b+1], cx = points[c], cy = points[c+1];
+        const abx = bx - ax, aby = by - ay, acx = cx - ax, acy = cy - ay;
+        const area = acx * aby - abx * acy;
+        if (area <= 0.02) continue;
+        const left = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - .5));
+        const right = Math.min(width - 1, Math.floor(Math.max(ax, bx, cx) - .5));
+        const top = Math.max(0, Math.ceil(Math.min(ay, by, cy) - .5));
+        const bottom = Math.min(height - 1, Math.floor(Math.max(ay, by, cy) - .5));
+        if (left > right || top > bottom) continue;
+        const abz = points[b+2] - az, acz = points[c+2] - az;
+        const nx = (acy * abz - aby * acz) * scale, ny = (abz * acx - abx * acz) * scale;
+        const intensity = (nx * lx + ny * ly + area * lz) / Math.sqrt(nx * nx + ny * ny + area * area);
+        const paint = palette[Math.round(Math.max(0, Math.min(1, intensity)) * 31)];
+        // Edge functions give screen coverage and interpolate depth per pixel.
+        const du = -acy, dv = aby;
+        let rowU = du * (left + .5 - ax) + acx * (top + .5 - ay);
+        let rowV = dv * (left + .5 - ax) - abx * (top + .5 - ay);
+        for (let y = top; y <= bottom; y++, rowU += acx, rowV -= abx) {
+          let u = rowU, v = rowV, i = y * width + left;
+          for (let x = left; x <= right; x++, i++, u += du, v += dv) {
+            if (u < 0 || v < 0 || u + v > area) continue;
+            const z = az + (u * abz + v * acz) / area;
+            if (z > depth[i]) { depth[i] = z; pixels[i] = paint; }
+          }
+        }
       }
     });
-    faces.sort((a, b) => a[0] - b[0]);
-    ctx.lineWidth = 0.45;
-    for (const [, p, a, b, c, paint] of faces) {
-      ctx.fillStyle = ctx.strokeStyle = paint;
-      ctx.beginPath();
-      ctx.moveTo(p[a], p[a + 1]);
-      ctx.lineTo(p[b], p[b + 1]);
-      ctx.lineTo(p[c], p[c + 1]);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.fill();
-    }
+    ctx.putImageData(image, 0, 0);
   };
 }
 
@@ -226,16 +267,22 @@ export function pickPart(model, camera, state, x, y) {
 }
 
 export function createRenderer(canvas, model) {
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, failIfMajorPerformanceCaveat: true });
   if (gl) {
-    try {
-      return { canvas, mode: 'WebGL', draw: webglRenderer(canvas, gl, model) };
-    } catch (error) {
-      console.warn('Using the software CAD renderer', error);
-      const replacement = canvas.cloneNode();
-      canvas.replaceWith(replacement);
-      canvas = replacement;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const driver = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+    // Software-only GL drivers run the full shader pipeline on the CPU.
+    if (!/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(driver)) {
+      try {
+        return { canvas, mode: 'WebGL', draw: webglRenderer(canvas, gl, model) };
+      } catch (error) {
+        console.warn('Using the software CAD renderer', error);
+      }
     }
+    const replacement = canvas.cloneNode(false);
+    canvas.replaceWith(replacement);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    canvas = replacement;
   }
   return { canvas, mode: 'Canvas', draw: softwareRenderer(canvas, model) };
 }

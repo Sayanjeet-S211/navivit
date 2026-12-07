@@ -97,7 +97,7 @@ export async function initDelivery() {
     if (pressed(auto) && !startPointer) target.azimuth += dt * 0.42;
     if (pressed(spin)) state.rotor += dt * 4.4;
     const animate = !reduced && !startPointer;
-    const smoothing = renderer.mode === 'WebGL' ? 0.19 : 0.30;
+    const smoothing = 1 - Math.exp(-12 * (dt || 1 / 60));
     let pending = false;
     for (const key of ['azimuth', 'elevation', 'zoom', 'separation', 'door']) {
       const delta = target[key] - current[key];

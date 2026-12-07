@@ -74,8 +74,9 @@ export async function initDropTour() {
     if (step !== previousPhase || done !== previousEnd) {
       previousPhase = step;
       previousEnd = done;
-      map.toggleAttribute('hidden', closeup);
-      bay.toggleAttribute('hidden', !closeup);
+      board.dataset.scene = closeup ? 'bay' : 'map';
+      map.setAttribute('aria-hidden', String(closeup));
+      bay.setAttribute('aria-hidden', String(!closeup));
       $('drop-phase-no').textContent = '0' + (step + 1) + ' / 06';
       $('drop-phase-title').textContent = done ? 'Back at Central Pad' : phase.title;
       $('drop-phase-copy').textContent = done ? 'The sample order is complete. Choose another pickup point or replay this delivery.' : phase.copy;
@@ -88,6 +89,11 @@ export async function initDropTour() {
       label = step === 2 ? 'Parcel bay' : 'Pickup code · example';
       value = step === 4 ? '4 8 2 6' : u < .56 ? 'Loading' : u < .87 ? 'Closing' : 'Secured';
     } else {
+      const locator = $('drop-locator'), approved = $('drop-approved');
+      const pulse = u * 2 % 1;
+      locator.setAttribute('r', String(12 + 12 * pulse));
+      locator.setAttribute('opacity', step === 0 ? String(.9 * (1 - pulse)) : '0');
+      approved.setAttribute('stroke-dasharray', (step === 1 ? ramp(u, .02, .70) : 0) + ' 1');
       const fraction = step === 3 ? ease(u) : step === 5 ? 1 - ease(u) : 0;
       const path = $('drop-planned'), point = path.getPointAtLength(fraction * route.length);
       $('drop-craft').setAttribute('transform', 'translate(' + point.x.toFixed(1) + ' ' + point.y.toFixed(1) + ')');
@@ -130,7 +136,11 @@ export async function initDropTour() {
     previousPhase = -1;
     resume();
   }
-  steps.forEach((b, i) => b.addEventListener('click', () => seek(starts[i] + phases[i].seconds * .5)));
+  steps.forEach((button, i) => button.addEventListener('click', () => {
+    playing = !reduced.matches;
+    time = starts[i] + (playing ? 0 : phases[i].seconds * .5);
+    resume();
+  }));
   slider.addEventListener('input', () => seek(Number(slider.value) * duration / 1000));
   play.addEventListener('click', () => {
     if (time === duration) time = 0;
@@ -140,6 +150,7 @@ export async function initDropTour() {
   dest.addEventListener('change', selectRoute);
   reduced.addEventListener('change', () => { playing = !reduced.matches && time < duration; resume(); });
   document.addEventListener('visibilitychange', resume);
+  bay.removeAttribute('hidden');
   play.disabled = slider.disabled = false;
   selectRoute();
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; resume(); }, { threshold: .04 }).observe(board);

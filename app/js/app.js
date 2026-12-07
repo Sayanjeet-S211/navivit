@@ -63,9 +63,10 @@ async function boot() {
 }
 
 function applyTheme() {
-  const t = settings.get('theme', 'system');
+  const t = settings.get('theme', 'dark');
   const dark = t === 'dark' || (t === 'system' && !matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#090D16' : '#F5F7FA';
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { applyTheme(); });
 function setBase(k) { settings.set('mapBase', k); map.setBase(k); }
@@ -1074,7 +1075,7 @@ const OVERLAYS = {
     <div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-k="demo" aria-pressed="${S.mode === 'demo'}">Demo</button><button data-act="mode" data-k="live" aria-pressed="${S.mode === 'live'}">Live ground station</button></div>
     <p class="small muted" style="margin-top:6px">Live mode connects only to a NAVI ground station serving this page. Switching ends the current session.</p>
     <p class="section-label">Display</p>
-    <div class="seg" role="group" aria-label="Theme">${[['system', 'System'], ['dark', 'Dark'], ['light', 'Daylight']].map(([k, l]) => `<button data-act="theme" data-k="${k}" aria-pressed="${settings.get('theme', 'system') === k}">${l}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="Theme">${[['system', 'System'], ['dark', 'Dark'], ['light', 'Daylight']].map(([k, l]) => `<button data-act="theme" data-k="${k}" aria-pressed="${settings.get('theme', 'dark') === k}">${l}</button>`).join('')}</div>
     ${sw('set', settings.get('sound', true), 'Arrival chime', 'data-k="sound"')}
     ${sw('set', settings.get('haptics', true), 'Vibration', 'data-k="haptics"')}
     ${sw('set', settings.get('slide', false), 'Slide to confirm guide requests', 'data-k="slide"')}

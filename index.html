@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html{background:#0b141a}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NAVI · Navigation Assistant for Visitor Interaction</title>
 <meta name="description" content="NAVI is an autonomous quadcopter that leads visitors across the VIT Chennai campus: route graph, launch pads, a human pacing controller and a deterministic safety state machine on an open ArduPilot F450.">
@@ -103,8 +105,8 @@
               <path id="drop-planned" stroke="#c0a781" stroke-width="3" stroke-dasharray="4 7"/>
               <path id="drop-trail" stroke="#9eebce" stroke-width="5" pathLength="1"/>
             </g>
-            <g class="drop-map-stop" id="drop-base"><rect x="-7" y="-7" width="14" height="14" rx="2"/><text>Central Pad</text></g>
-            <g class="drop-map-stop" id="drop-target"><circle r="8"/><text>Pickup point</text></g>
+            <g class="drop-map-stop" id="drop-base"><path id="drop-approved" d="M-9 -18 l5 5 12 -12" fill="none" stroke="#aeefd5" stroke-width="3" pathLength="1" stroke-dasharray="0 1"/><rect x="-7" y="-7" width="14" height="14" rx="2"/><text>Central Pad</text></g>
+            <g class="drop-map-stop" id="drop-target"><circle id="drop-locator" r="12" fill="none"/><circle r="8"/><text>Pickup point</text></g>
             <g id="drop-craft" aria-hidden="true">
               <circle r="20" fill="#10242c" stroke="#b0e4cf" stroke-width="1.4"/>
               <g stroke="#ecf5ee" stroke-width="2.2"><path d="M-9,-8 9,8 M-9,8 9,-8"/><circle cx="-9" cy="-8" r="4"/><circle cx="9" cy="-8" r="4"/><circle cx="-9" cy="8" r="4"/><circle cx="9" cy="8" r="4"/></g>

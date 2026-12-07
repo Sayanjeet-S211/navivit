@@ -260,26 +260,32 @@ export function installDrop(ctx) {
   /** back: return leg. startFrac: where along the route a return starts (1 = drop point; less after an abort). */
   function fly(back, startFrac = 1, airborne = false) {
     const a = D.active, d = dests.find(x => x.id === a.destId), L = back ? startFrac * d.dist : d.dist;
-    a.flight = { back, startFrac, airborne, L, path: d.path, t0: performance.now(), dur: profile(L, DROP.speeds[a.speed], airborne).total * 1000 / speed(), sp: speed() };
+    const motion = profile(L, DROP.speeds[a.speed], airborne);
+    const segments = d.path.coords.slice(1).map((p, i) => dist(d.path.coords[i], p));
+    a.flight = { back, startFrac, L, path: d.path, segments, motion, t0: performance.now(), dur: motion.total * 1000 / speed(), sp: speed() };
     cancelAnimationFrame(D.raf); D.raf = requestAnimationFrame(tick);
   }
   function tick(now) {
     const a = D.active; if (!a?.flight) return;
-    const f = a.flight, d = dests.find(x => x.id === a.destId);
-    const sp = DROP.speeds[a.speed], pr = profile(f.L, sp, f.airborne);
+    const f = a.flight;
+    const sp = DROP.speeds[a.speed], pr = f.motion;
     if (f.sp !== speed()) { const done = (now - f.t0) / f.dur; f.dur = pr.total * 1000 / speed(); f.t0 = now - done * f.dur; f.sp = speed(); }
     const u = Math.min(1, (now - f.t0) / f.dur), st = pr.at(u * pr.total);
     const along = f.L ? st.s / f.L : 1, alt = st.alt;
     const frac = f.back ? f.startFrac * (1 - along) : along;
     a.frac = frac;
-    const ll = pointOn(f.path.coords, frac), ahead = pointOn(f.path.coords, Math.min(1, frac + (f.back ? -0.02 : 0.02)));
-    a.ll = ll; a.heading = bearingDeg(ll, ahead);
+    const ll = pointOn(f.path, f.segments, frac), ahead = pointOn(f.path, f.segments, frac + (f.back ? -0.02 : 0.02));
+    a.ll = ll;
+    if (ll[0] !== ahead[0] || ll[1] !== ahead[1]) a.heading = bearingDeg(ll, ahead);
     // Battery: hover draw while climbing and landing, more at cruise (and more again at Express).
     const dtS = Math.max(0, (now - (f.last ?? now)) / 1000) * speed(); f.last = now;
     a.battery = Math.max(0, a.battery - dtS * (st.v > 0.5 ? sp.drainPctS : st.alt > 0.05 ? DROP.hoverDrainPctS : 0.01));
     a.tele = { alt, spd: st.v, left: (1 - u) * pr.total, back: f.back };
     map.setAircraft({ ll, heading: a.heading });
-    patchTele();
+    if (f.lastReadout === undefined || now - f.lastReadout >= 150 || u === 1) {
+      patchTele();
+      f.lastReadout = now;
+    }
     if (u < 1) D.raf = requestAnimationFrame(tick);
     else { a.flight = null; if (!f.back) advance(4); else { map.setAircraft(null); advance(6); finish(a.aborted ? 'Returned, not delivered' : 'Delivered'); } }
   }
@@ -436,10 +442,9 @@ function profile(dist, sp = DROP.speeds.standard, airborne = false) {
   return { total, at };
 }
 
-function pointOn(coords, frac) {
-  const segs = []; let L = 0;
-  for (let i = 1; i < coords.length; i++) { const d = dist(coords[i - 1], coords[i]); segs.push(d); L += d; }
-  let t = Math.max(0, Math.min(1, frac)) * L;
+function pointOn(path, segs, frac) {
+  const coords = path.coords;
+  let t = Math.max(0, Math.min(1, frac)) * path.lengthM;
   for (let i = 0; i < segs.length; i++) { if (t <= segs[i] || i === segs.length - 1) { const f = segs[i] ? Math.min(1, t / segs[i]) : 0, a = coords[i], b = coords[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; } t -= segs[i]; }
   return coords[0];
 }
