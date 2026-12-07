@@ -141,6 +141,7 @@ export async function initDropTour() {
     time = starts[i] + (playing ? 0 : phases[i].seconds * .5);
     resume();
   }));
+  slider.addEventListener('pointerdown', () => { playing = false; resume(); });
   slider.addEventListener('input', () => seek(Number(slider.value) * duration / 1000));
   play.addEventListener('click', () => {
     if (time === duration) time = 0;

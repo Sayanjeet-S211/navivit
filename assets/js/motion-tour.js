@@ -67,6 +67,24 @@ export function initMotionTour(model) {
   const renderer = createRenderer($('tour-canvas'), model), canvas = renderer.canvas;
   let active, shot = 'orbit', playing = !media.matches, phase = 0, position = 0, storyRotor = 0;
   let frame = 0, previous = 0, dirty = true;
+  let lastHeroPose, transition;
+  const transitionSeconds = .6;
+
+  function blendShot(to, dt) {
+    if (!transition) return to;
+    if (playing) transition.elapsed += dt;
+    const t = ease(transition.elapsed / transitionSeconds);
+    const from = transition.from;
+    if (t >= 1) { transition = undefined; return to; }
+    const pose = { ...to };
+    for (const key of ['elevation', 'zoom', 'separation', 'door']) pose[key] = mix(from[key], to[key], t);
+    pose.azimuth = mix(from.azimuth, to.azimuth + transition.azimuthOffset, t);
+    pose.rotor = mix(from.rotor, to.rotor + transition.rotorOffset, t);
+    pose.center = from.center.map((value, i) => mix(value, to.center[i], t));
+    pose.pin = pose.door < .01 && (t < .5 ? from.pin : to.pin);
+    pose.handoff = t < .5 ? from.handoff : to.handoff;
+    return pose;
+  }
 
   function playback() {
     play.disabled = false;
@@ -88,7 +106,8 @@ export function initMotionTour(model) {
     if (dirty || moving) {
       dirty = false;
       const state = active === hero ? heroPose(shot, phase) : [storyPose(position, storyRotor)];
-      const [pose, description, code, name] = state;
+      const [destination, description, code, name] = state;
+      const pose = active === hero ? blendShot(destination, dt) : destination;
       const width = active.clientWidth, height = active.clientHeight;
       if (width && height) {
         const ratio = Math.min(devicePixelRatio, renderer.mode === 'WebGL' ? 1.6 : 1);
@@ -97,6 +116,8 @@ export function initMotionTour(model) {
         const camera = cameraAt(width, height, pose);
         renderer.draw(camera, pose, ratio);
         if (active === hero) {
+          lastHeroPose = pose;
+          tag.style.opacity = transition ? String(ease((transition.elapsed / transitionSeconds - .35) / .65)) : '';
           const part = model.parts.find(p => p.code === code);
           const anchor = shot === 'handoff' && !pose.pin ? model.doorPivot : part.center;
           const point = anchor.map((n, i) => n + part.offset[i] * pose.separation);
@@ -156,9 +177,15 @@ export function initMotionTour(model) {
   new ResizeObserver(measure).observe(hero);
   new ResizeObserver(measure).observe(story);
   document.addEventListener('visibilitychange', () => { previous = 0; if (!document.hidden) measure(); });
-  media.addEventListener('change', () => { playing = !media.matches; playback(); measure(); });
+  media.addEventListener('change', () => { transition = undefined; playing = !media.matches; playback(); measure(); });
   play.addEventListener('click', () => { playing = !playing; previous = 0; playback(); redraw(); });
+  scrub.addEventListener('pointerdown', () => {
+    playing = false;
+    previous = 0;
+    playback();
+  });
   scrub.addEventListener('input', () => {
+    transition = undefined;
     playing = false;
     phase = Number(scrub.value) / 1000;
     playback();
@@ -170,6 +197,15 @@ export function initMotionTour(model) {
     phase = shot === 'explode' ? .20 : 0;
     previous = 0;
     if (media.matches && shot === 'handoff') phase = .54;
+    transition = undefined;
+    if (playing && active === hero && lastHeroPose) {
+      const [first] = heroPose(shot, phase);
+      // Choose the nearest equivalent heading once, so the turn stays continuous.
+      transition = { from: lastHeroPose, elapsed: 0,
+        azimuthOffset: Math.round((lastHeroPose.azimuth - first.azimuth) / turn) * turn,
+        rotorOffset: Math.round((lastHeroPose.rotor - first.rotor) / turn) * turn,
+      };
+    }
     shotButtons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
     playback();
     redraw();
