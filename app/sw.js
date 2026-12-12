@@ -4,9 +4,10 @@
 //   (guide requests, actions, samples) goes straight to the network: control requests are never
 //   cached, queued or replayed later.
 // - Map tiles from other origins are not intercepted and are never bulk-cached.
-const VERSION = 'navi-shell-0.3.2';
+const VERSION = 'navi-shell-0.4.0';
 const SHELL = [
-  './', 'index.html', 'manifest.webmanifest', 'css/app.css',
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/interface.css', 'css/operator.css', 'operator.html',
+  'js/atlas.js', 'js/operator.js', 'js/operations-map.js', 'img/delivery.webp',
   'js/app.js', 'js/campus.js', 'js/journey.js', 'js/drop.js', 'js/drop-catalog.js', 'js/config.js', 'js/filter.js', 'js/geo.js', 'js/map.js', 'js/sensors.js', 'js/ui.js',
   'js/providers/demo.js', 'js/providers/emitter.js', 'js/providers/live.js', 'js/sim/groundstation.js', 'js/sim/walker.js',
   'data/campus.v1.json', 'data/pads.v1.json', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',

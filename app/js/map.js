@@ -12,7 +12,8 @@ const droneSvg = rover => rover
   : `<svg viewBox="-16 -16 32 32" aria-hidden="true"><g stroke="currentColor" stroke-width="2.4"><line x1="-9" y1="-9" x2="9" y2="9"/><line x1="-9" y1="9" x2="9" y2="-9"/></g><g fill="currentColor"><circle cx="-9" cy="-9" r="5" opacity=".55"/><circle cx="9" cy="-9" r="5" opacity=".55"/><circle cx="-9" cy="9" r="5" opacity=".55"/><circle cx="9" cy="9" r="5" opacity=".55"/><rect x="-4" y="-4" width="8" height="8" rx="2"/></g><path d="M0 -13 L3 -8 H-3 Z" fill="currentColor"/></svg>`;
 
 export class MapView {
-  constructor(el, campus, { onTap, onTileError } = {}) {
+  constructor(el, campus, { onTap, onTileError, onPad } = {}) {
+    this.onPad = onPad;
     this.campus = campus; this.onTap = onTap; this.onTileError = onTileError;
     this.map = L.map(el, { zoomControl: false, zoomSnap: 0.25, attributionControl: true, maxZoom: 20, minZoom: 13, tap: true, keyboard: true });
     this.map.attributionControl.setPrefix(false).addAttribution('Boundary © OpenStreetMap contributors (ODbL) · Paths: VIT Chennai Way Finder data');
@@ -52,6 +53,7 @@ export class MapView {
     if (this.base) { this.map.removeLayer(this.base); this.base = null; }
     this.baseKey = BASES[key] ? key : 'path';
     this.el.classList.toggle('path-only', this.baseKey === 'path');
+    if (this.layers) this.setLayers(this.layers);
     if (this.baseKey === 'path') return;
     const [url, attr] = BASES[this.baseKey];
     this.base = L.tileLayer(url, { maxZoom: 20, maxNativeZoom: 19, attribution: attr, crossOrigin: true });
@@ -60,9 +62,10 @@ export class MapView {
     this.base.addTo(this.map); this.base.bringToBack();
   }
   setLayers({ network, nodes, buffer, pads = true }) {
+    this.layers = { network, nodes, buffer, pads };
     const t = (layer, on) => on ? layer.addTo(this.map) : this.map.removeLayer(layer);
-    t(this.network, network); t(this.nodes, nodes); t(this.buffer, buffer);
-    this.showPads = pads; this.renderPads();
+    t(this.network, network || this.baseKey === 'path'); t(this.nodes, nodes); t(this.buffer, buffer);
+    this.showPads = pads && !this.el.closest('[data-screen^="drop"]'); this.renderPads();
   }
 
   /** Pad readiness and handoff support as reported by the (demo or live) ground station. */
@@ -74,16 +77,20 @@ export class MapView {
     if (!this.showPads) return;
     const z = this.map.getZoom(), groups = [];
     for (const p of this.campus.pads) {
-      const pt = this.map.project(p.ll, z), g = groups.find(x => x.pt.distanceTo(pt) < 30);
+      const pt = this.map.project(p.ll, z), g = groups.find(x => x.pt.distanceTo(pt) < (this.onPad ? 17 : 30));
       if (g) g.items.push(p); else groups.push({ pt, items: [p] });
     }
     const label = p => `${p.name} — ${p.approval === 'approved' ? 'approved pad' : 'proposed pad, placement pending inspection'}; ${this.padStatus[p.id] || 'readiness unknown'}${this.padHandoff[p.id] === false ? '; no handoff crew' : ''}${p.serves?.length ? `; serves ${p.serves.map(id => this.campus.destination(id)?.name).filter(Boolean).join(', ')}` : ''}`;
     for (const g of groups) {
       if (g.items.length === 1) {
         const p = g.items[0], st = this.padStatus[p.id] || 'unknown';
-        L.marker(p.ll, { icon: L.divIcon({ className: `mk-pad st-${st}${p.kind === 'junction' ? ' jn' : ''}`, html: '<span></span>', iconSize: [18, 18], iconAnchor: [9, 9] }), keyboard: false, title: label(p), alt: label(p) })
+        const marker = L.marker(p.ll, { icon: L.divIcon({ className: `mk-pad st-${st}${p.kind === 'junction' ? ' jn' : ''}`, html: '<span></span>', iconSize: [18, 18], iconAnchor: [9, 9] }), keyboard: false, title: label(p), alt: label(p) })
           .bindTooltip(`<b>${p.name.replace(/</g, '&lt;')}</b><br>${p.approval === 'approved' ? 'Approved' : 'Proposed: placement pending inspection'}<br>${st}${this.padHandoff[p.id] === false ? ' · no handoff crew' : ''}`, { direction: 'top', offset: [0, -8] })
           .addTo(this.pads);
+        if (this.onPad) {
+          marker.getElement().dataset.padId = p.id;
+          marker.on('click', () => this.onPad(p));
+        }
       } else {
         const ll = this.map.unproject(g.pt, z), names = g.items.map(p => p.name).join(', ');
         L.marker(ll, { icon: L.divIcon({ className: 'mk-cluster', html: `<span>${g.items.length}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] }), keyboard: false, title: `${g.items.length} pads: ${names}. Tap to zoom in.` })
@@ -199,11 +206,21 @@ export class MapView {
     const sheet = document.querySelector('.sheet'), m = this.el.getBoundingClientRect();
     if (sheet) {
       const r = sheet.getBoundingClientRect();
+      // A full-height directory hides the entire map. Fitting into the
+      // remaining zero pixels would start a zoom that competes with Expand map.
+      if (r.width >= m.width - 2 && r.top <= m.top + 1) return;
       if (r.width >= m.width - 2) br[1] += Math.max(0, m.bottom - r.top);
       else if (r.left <= m.left + 2) tl[0] += r.right - m.left;
       else br[0] += m.right - r.left;
-      if (m.height - tl[1] - br[1] < 80) { tl[1] = pad[1]; br[1] = Math.max(pad[1], m.height - tl[1] - 80); }
+      if (r.width >= m.width - 2 && r.top - m.top < 390) {
+        tl[1] = Math.min(tl[1], 18);
+        br[1] = Math.max(0, m.bottom - r.top) + 20;
+        tl[0] = Math.min(tl[0], 15);
+        br[0] = 53;
+      }
+      if (m.height - tl[1] - br[1] < 65) { tl[1] = 10; br[1] = Math.max(10, m.height - 75); }
     }
+    if (m.width - tl[0] - br[0] < 55) { tl[0] = Math.min(12,tl[0]); br[0] = Math.max(0,m.width-70); }
     this.map.fitBounds(b, { paddingTopLeft: tl, paddingBottomRight: br, maxZoom: 18, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches });
   }
   center() { const c = this.map.getCenter(); return [c.lat, c.lng]; }
