@@ -51,7 +51,7 @@ async function boot() {
   wake = new WakeLockManager(s => { S.wake = s; });
   heading = new HeadingSensor(() => updateHud());
   const qp = new URLSearchParams(location.search).get('pad');
-  if (qp && campus.pad(qp)) S.qrPad = qp; // only a known pad id is accepted; nothing else is read from the URL
+  if (qp && campus.pad(qp)) S.qrPad = qp; // only a known pad id is accepted
   bindGlobal();
   await setMode(S.mode, { initial: true });
   go(location.hash === '#drop' ? 'drop' : 'welcome');

@@ -5,11 +5,11 @@
 <meta name="color-scheme" content="dark">
 <style>html{background:#0b141a}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>NAVI · Navigation Assistant for Visitor Interaction</title>
-<meta name="description" content="NAVI is an autonomous quadcopter that leads visitors across the VIT Chennai campus: route graph, launch pads, a human pacing controller and a deterministic safety state machine on an open ArduPilot F450.">
+<title>NAVI — Campus drone delivery at VIT Chennai</title>
+<meta name="description" content="Explore NAVI, a VIT Chennai drone prototype for small-item delivery and visitor guidance. Build a parcel, simulate a campus route and inspect the F450 in 3D.">
 <meta name="theme-color" content="#0b141a">
 <meta property="og:title" content="NAVI · Navigation Assistant for Visitor Interaction">
-<meta property="og:description" content="An autonomous micro aerial vehicle that leads campus visitors to their destination. VIT Chennai · SMEC · SENSE · SCOPE.">
+<meta property="og:description" content="Try NAVI Drop, explore the F450 in 3D and follow simulated routes across VIT Chennai.">
 <meta property="og:image" content="https://sayanjeet-s211.github.io/navivit/assets/img/delivery-hero.webp">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='4' width='52' height='56' rx='6' fill='%230b141a' stroke='%2395e5c9' stroke-width='3'/%3E%3Ctext x='32' y='45' font-family='Georgia' font-size='34' text-anchor='middle' fill='%2395e5c9'%3EN%3C/text%3E%3C/svg%3E">
@@ -20,83 +20,103 @@
 <a class="sr-only" href="#top">Skip to content</a>
 
 <header class="site-header">
-  <a class="brand" href="#top" aria-label="NAVI home"><span class="brandmark">N</span><span>NAVI<small>NAVIGATION ASSISTANT FOR VISITOR INTERACTION</small></span></a>
-  <nav class="site-nav" id="site-nav" aria-label="Sections">
-    <a href="#drop">Drop</a>
-    <a href="#concept">01<span>Concept</span></a>
-    <a href="#airframe">02<span>Airframe</span></a>
-    <a href="#hardware">03<span>Hardware</span></a>
-    <a href="#telemetry">04<span>Telemetry</span></a>
-    <a href="#campus">05<span>Campus</span></a>
-    <a href="#software">06<span>Software</span></a>
-    <a href="#safety">07<span>Safety</span></a>
-    <a href="#roadmap">08<span>Roadmap</span></a>
-    <a href="#team">09<span>Team</span></a>
-  </nav>
-  <div class="header-actions">
-    <button class="btn sm ghost" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
-    <button class="btn primary sm" id="present">Present ↗</button>
+  <div class="header-inner wrap">
+    <a class="brand" href="#top" aria-label="NAVI home">
+      <svg viewBox="0 0 40 40" aria-hidden="true" class="nav-mark" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <path d="m10 10 20 20M30 10 10 30"/><circle cx="10" cy="10" r="7"/><circle cx="30" cy="30" r="7"/><circle cx="30" cy="10" r="7"/><circle cx="10" cy="30" r="7"/>
+        <rect x="14" y="14" width="12" height="12" rx="3" fill="currentColor" stroke="none" transform="rotate(45 20 20)"/>
+      </svg>NAVI
+    </a>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+      <a href="#top" class="active">Overview</a>
+      <a href="#drop">NAVI Drop</a>
+      <a href="#airframe">Aircraft</a>
+      <a href="#campus">Campus</a>
+      <details class="more-nav">
+        <summary>Project <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="project-links">
+          <a href="#concept">Visitor guidance</a>
+          <a href="#hardware">Hardware</a>
+          <a href="#telemetry">Telemetry simulator</a>
+          <a href="#software">Software</a>
+          <a href="#safety">Safety</a>
+          <a href="#roadmap">Roadmap</a>
+          <a href="#team">Team</a>
+          <button type="button" data-open-sources>Sources &amp; documents</button>
+        </div>
+      </details>
+    </nav>
+    <div class="header-actions">
+      <button class="btn ghost" id="present" aria-label="Present project" title="Present project"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg>Present</button>
+      <a class="btn app-link" href="app/">Open app <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <button class="btn ghost" id="menu-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    </div>
   </div>
 </header>
 
 <main>
-<!-- ================= HERO ================= -->
 <section class="hero" id="top" data-tour="Overview">
-  <div class="ribbon">
-    <span><i class="status-dot"></i>DELIVERY CAD UPDATE · VISITOR APP DEMO</span>
-    <span class="hide-sm">VIT CHENNAI · SMEC · SENSE · SCOPE</span>
-    <button type="button" data-open-sources>Design basis &amp; sources ↗</button>
-  </div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <span class="eyebrow">NAVI / F450 delivery airframe</span>
-      <h1>Meet the <em>delivery F450.</em></h1>
-      <p class="lead">NAVI’s demo plans a route across VIT Chennai and simulates a drone leading a visitor to their destination. With NAVI Drop, a visitor can order a small item, track the F450 and collect the parcel after landing.</p>
+      <div class="eyebrow"><i class="status-dot"></i>VIT Chennai <span>/</span> Drone prototype</div>
+      <h1>Campus delivery<br><em>by drone.</em></h1>
+      <p class="lead">Choose a parcel and follow a simulated F450 delivery across VIT Chennai, from takeoff to ground pickup.</p>
       <div class="cta-row">
-        <a class="btn primary" href="#scrolly">Take the seven-part CAD tour ↓</a>
-        <a class="btn" href="#drop">Watch a NAVI Drop delivery ↓</a>
-        <a class="btn" href="#telemetry">Run the pacing simulation</a>
-        <a class="btn" href="app/">Open the visitor app (demo)</a>
+        <a class="btn primary" href="#drop"><svg class="icon play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 4 13 8-13 8Z" fill="currentColor"/></svg>Try NAVI Drop</a>
+        <a class="btn ghost" href="#airframe">Explore aircraft <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
       </div>
-      <dl class="hero-stats">
-        <div><dd>36</dd><dt>Destinations</dt></div>
-        <div><dd>45</dd><dt>Proposed pads</dt></div>
-        <div><dd>350<small>m</small></dd><dt>Demo leg limit</dt></div>
-        <div><dd>≈15<small>m</small></dd><dt>Lead target</dt></div>
-        <div><dd>₹15k</dd><dt>Early build target</dt></div>
-      </dl>
     </div>
-    <figure class="hero-visual motion-deck" id="flight-deck">
-      <div class="motion-heading"><span>F450 / MODEL VIEW</span><button type="button" id="motion-play" class="motion-play" disabled>Play motion</button></div>
+    <figure class="hero-visual motion-deck" id="flight-deck" aria-label="Interactive F450 model">
       <div class="motion-screen" id="hero-screen">
+        <div class="landing-grid" aria-hidden="true"></div>
         <img class="motion-poster" src="assets/img/delivery-hero.webp" alt="F450 delivery assembly with four propellers, tall skids and a fixed parcel bay" width="1250" height="736" fetchpriority="high">
-        <canvas id="tour-canvas" role="img" aria-label="Animated view of the F450 delivery CAD"></canvas>
+        <canvas id="tour-canvas" role="img" aria-label="Animated F450 delivery model"></canvas>
         <span class="model-tag" id="model-tag" hidden></span>
+        <div class="view-hint" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M14 8c4.7.5 8 2.4 8 5 0 3-4.5 5-10 5S2 16 2 13c0-2.3 2.5-4 6-4.7M5 5l3 3-3 3"/></svg>Drag to rotate</div>
       </div>
       <figcaption class="motion-console">
-        <div class="shot-select" role="group" aria-label="Model animation">
-          <button type="button" data-shot="orbit" aria-pressed="true">Flyaround</button>
-          <button type="button" data-shot="explode" aria-pressed="false">Exploded view</button>
-          <button type="button" data-shot="handoff" aria-pressed="false">Parcel handoff</button>
+        <div class="view-controls">
+          <button type="button" id="motion-play" class="motion-play" disabled aria-label="Play animation"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="pause-symbol" d="M8 6v12M16 6v12"/><path class="play-symbol" d="M7 5v14l11-7Z"/></svg></button>
+          <div class="shot-select" role="group" aria-label="Model animation">
+            <button type="button" data-shot="orbit" aria-pressed="true">Flyaround</button>
+            <button type="button" data-shot="explode" aria-pressed="false">Exploded view</button>
+            <button type="button" data-shot="handoff" aria-pressed="false">Parcel handoff</button>
+          </div>
         </div>
-        <div class="shot-timeline"><span id="shot-caption">Loading delivery CAD…</span><label>Scrub animation<input type="range" id="shot-time" min="0" max="1000" value="0" aria-label="Scrub animation"></label></div>
+        <div class="shot-timeline"><span id="shot-caption">Loading delivery CAD…</span><input type="range" id="shot-time" min="0" max="1000" value="0" aria-label="Scrub animation" disabled></div>
       </figcaption>
     </figure>
+  </div>
+  <div class="hero-summary">
+    <dl class="hero-stats wrap">
+      <div><dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Campus destinations</dt><dd>36</dd></div>
+      <div><dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="3"/><circle cx="19" cy="18" r="3"/><path d="M8 6h8a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h8"/></svg>Within demo range</dt><dd>32 <small>of 36</small></dd></div>
+      <div><dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7 12 2l9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>Box + items limit</dt><dd>300 <small>g</small></dd></div>
+      <div><dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>Demo route limit</dt><dd>500 <small>m</small></dd></div>
+    </dl>
   </div>
 </section>
 
 <section class="section drop-section" id="drop" data-tour="NAVI Drop" aria-labelledby="drop-heading">
   <div class="wrap">
     <div class="drop-intro">
-      <span class="eyebrow">Campus parcel delivery</span>
-      <h2 id="drop-heading">NAVI <em>Drop.</em></h2>
-      <p class="lead">Order a small item in the visitor app. A crew loads it at Central Pad, and the simulated F450 carries it to a mapped pickup point. Follow a sample order below.</p>
+      <div><span class="eyebrow">Delivery simulator</span><h2 id="drop-heading">NAVI <em>Drop</em></h2></div>
+      <p class="lead">Build your parcel and choose a pickup point. Follow the simulated trip from Central Pad, or jump to any stage.</p>
     </div>
     <div class="drop-board" id="drop-demo">
-      <header class="drop-board-head">
-        <span class="label">Delivery simulation</span>
-        <label for="drop-dest">Pickup point <select id="drop-dest"><option value="236">A Block Hostel</option><option value="241">Academic Block 1</option><option value="41">Admin Block</option></select></label>
-      </header>
+      <div class="order-controls">
+        <label>Pickup point<select id="drop-dest" aria-label="Pickup point" disabled><option value="236">A Block Hostel</option></select></label>
+        <label>Parcel contents<select id="drop-item" aria-label="Parcel contents" disabled><option value="ors">ORS pack · 45 g</option></select></label>
+        <div class="parcel-qty" role="group" aria-label="Number of items">
+          <span>Quantity</span>
+          <div><button id="drop-minus" type="button" aria-label="Remove one item" disabled>−</button><output id="drop-qty" aria-live="polite">1</output><button id="drop-plus" type="button" aria-label="Add one item" disabled>+</button></div>
+        </div>
+        <div class="parcel-mass">
+          <span>Box + items</span><strong id="drop-mass">125 / 300 g</strong>
+          <meter min="0" max="300" value="125" id="drop-meter" aria-label="Total parcel mass in grams"></meter>
+        </div>
+      </div>
+      <p class="order-message" id="drop-check" role="status"></p>
       <div class="drop-layout">
         <div class="drop-visual" id="drop-visual">
           <svg id="drop-map" viewBox="0 0 600 320" role="img" aria-label="Simulated delivery route from Central Pad to the selected pickup point">
@@ -131,7 +151,7 @@
         <div class="drop-story">
           <p id="drop-phase-no" class="label">01 / 06</p>
           <h3 id="drop-phase-title">Order placed</h3>
-          <p id="drop-phase-copy">The visitor selects two sealed ORS sachets and a campus pickup point.</p>
+          <p id="drop-phase-copy">Choose a parcel and a campus pickup point.</p>
           <div class="drop-readout"><span id="drop-readout-label">Order weight</span><strong id="drop-readout">125 g</strong></div>
           <button type="button" class="btn primary" id="drop-play" disabled>Play delivery</button>
         </div>
@@ -147,8 +167,8 @@
       <label class="drop-scrubber" for="drop-time">Delivery timeline<input id="drop-time" aria-label="Scrub delivery animation" type="range" min="0" max="1000" step="1" value="0" disabled></label>
     </div>
     <div class="cta-row drop-actions">
-      <a class="btn primary" href="app/#drop">Try ordering in the visitor app ↗</a>
-      <a class="btn" href="#flight-deck" id="drop-cad">Inspect the parcel door in 3D ↑</a>
+      <a class="btn primary" id="drop-app" href="app/#drop">Continue in the app</a>
+      <a class="btn" href="#flight-deck" id="drop-cad">View the parcel door in 3D</a>
     </div>
     <details class="disclose"><summary>Demo limits and operator controls</summary>
     <div class="grid g3" style="margin-top:16px">
@@ -405,7 +425,7 @@
   <div class="wrap">
     <div class="sec-head reveal">
       <span class="eyebrow">04 — Telemetry</span>
-      <h2>The ground station, <em>live.</em></h2>
+      <h2>Ground station <em>simulator</em></h2>
       <p class="lead">A synthetic HUD driven by the pacing controller and the safety state machine. Pick a destination, start the mission, then inject faults and watch the aircraft respond. Values are simulated: no flight has been performed yet.</p>
     </div>
 
@@ -763,7 +783,7 @@
       <div><span class="label">Milestone</span><b>30% review · app built, airframe bought</b></div>
     </div>
 
-    <div class="sub-head reveal"><h3>Questions reviewers ask</h3><p>The pattern for every answer: name the uncertainty, state the measurement that resolves it, and the safe default until then.</p></div>
+    <div class="sub-head reveal"><h3>Questions reviewers ask</h3><p>Explore the design choices, simulation results and tests still ahead.</p></div>
     <div class="qa reveal" id="qa"></div>
   </div>
 </section>
@@ -774,7 +794,7 @@
     <div class="foot-grid">
       <div>
         <a class="brand" href="#top"><span class="brandmark">N</span><span>NAVI<small>NAVIGATION ASSISTANT FOR VISITOR INTERACTION</small></span></a>
-        <p>An autonomous micro aerial vehicle that leads campus visitors to their destination. Vellore Institute of Technology, Chennai.</p>
+        <p>A campus drone prototype for small-item delivery and visitor guidance at VIT Chennai.</p>
         <p><button class="btn sm" type="button" data-open-sources>Design basis &amp; sources ↗</button></p>
       </div>
       <div><span class="label">Explore</span>
@@ -792,15 +812,16 @@
   <div class="modal-head"><span id="sources-title">NAVI / DESIGN BASIS &amp; SOURCES</span><button class="btn sm" id="close-sources" aria-label="Close dialog">✕</button></div>
   <div class="modal-body">
     <h3>What this site is</h3>
-    <p>A showcase of NAVI at its 30% review milestone. The campus graph, routing, pad coverage and geofence results are computed from real data. The hardware is a planned, self-funded build that has not yet flown; telemetry on this page is simulated, and endurance, budget and positioning figures are planning estimates.</p>
+    <p>NAVI stands for Navigation Assistant for Visitor Interaction. The team built this delivery and visitor guidance prototype at VIT Chennai. The campus graph, routing, pad coverage and geofence results are computed from real data. The team has purchased the F450 kit. Flight tests are pending. Telemetry is simulated, and the endurance and positioning figures are estimates.</p>
     <h3>Data</h3>
     <ul>
-      <li><b>Path graph:</b> VIT Chennai wayfinder routing data — 278 waypoints with coordinates, connection lists, 36 building entrances and one-way road constraints. Two nodes with blank coordinates were rebuilt from the file’s local metre grid; 17 off-campus nodes were removed, leaving 260.</li>
+      <li><b>Path graph:</b> VIT Chennai wayfinder routing data — 278 waypoints with coordinates, connection lists, 36 building entrances and one-way road constraints. The team retained 260 nodes for the campus route network.</li>
       <li><b>Campus boundary:</b> OpenStreetMap way 336095563 (amenity=university), a closed 36-vertex polygon, © OpenStreetMap contributors, ODbL 1.0.</li>
       <li><b>Delivery CAD:</b> the team’s assembled and exploded STEP files and the F450 Delivery Inspection report. The STEP coordinates use +Y forward, +X right and +Z up.</li>
     </ul>
     <h3>Project documents in this repository</h3>
     <ul class="doc-list">
+      <li><a href="NAVI_Project_Dossier.pdf">Project dossier (PDF)</a> — campus routes, design decisions and prototype results</li>
       <li><a href="NAVI_30_Percent_Review.pptx">NAVI_30_Percent_Review.pptx</a> — 30% review deck (13 slides, speaker notes)</li>
       <li><a href="app/">app/</a> — NAVI visitor app, <a href="app/operator.html">operator console</a>, <a href="app/docs/coverage-report.md">coverage report</a> and <a href="app/bridge/README.md">MAVLink bridge</a></li>
       <li><a href="NAVI_20_Percent_Review_Animated_3-2.pptx">NAVI_20_Percent_Review_Animated_3-2.pptx</a> — 20% review deck (18 slides + backup)</li>

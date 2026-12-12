@@ -1,12 +1,13 @@
 import { loadCampus } from './graph.js';
+import { DROP, ITEMS } from '../../app/js/drop-catalog.js';
 
 const $ = id => document.getElementById(id);
 const phases = [
-  { title: 'Order placed', seconds: 3, copy: 'The visitor selects two sealed ORS sachets and a campus pickup point.' },
-  { title: 'Operator approval', seconds: 3, copy: 'The app waits for approval before dispatch. In the operator console, an order can also be declined.' },
+  { title: 'Your parcel', seconds: 3 },
+  { title: 'Operator approval', seconds: 3, copy: 'The operator reviews the pickup point and the loaded weight before approving this simulated trip.' },
   { title: 'Loading at Central Pad', seconds: 5, copy: 'The crew places the parcel inside the fixed bay and secures the front door for transit.' },
-  { title: 'On the way', seconds: 8, copy: 'The tracking screen follows the simulated aircraft along the campus paths to the selected pickup point.' },
-  { title: 'Ground pickup', seconds: 7, copy: 'After landing, the app shows a four-digit pickup code and a hold-to-open button. In the CAD design, the transit pin comes out before the door opens.' },
+  { title: 'On the way', seconds: 8, copy: 'The F450 follows the mapped campus path. The highlighted line shows the distance covered.' },
+  { title: 'Ground pickup', seconds: 7, copy: 'After landing and disarming, the app shows a pickup code. The door opens for collection in this simulation.' },
   { title: 'Return to Central Pad', seconds: 6, copy: 'After collection, the simulated aircraft retraces the route to Central Pad, ready for another order.' },
 ];
 const starts = phases.map((_, i) => phases.slice(0, i).reduce((sum, phase) => sum + phase.seconds, 0));
@@ -15,9 +16,17 @@ const clamp = n => Math.max(0, Math.min(1, n));
 const ease = n => { const t = clamp(n); return t * t * (3 - 2 * t); };
 const ramp = (value, a, b) => ease((value - a) / (b - a));
 
-function drawMap(graph, endId, name) {
-  const start = graph.pads.find(pad => pad.name === 'Central Pad');
-  const route = graph.routeBetween(start.id, endId);
+// Several buildings have more than one entrance. Use the closest one by path length.
+function deliveryRoutes(graph) {
+  return graph.dests.map(dest => {
+    const paths = dest.ents.map(id => graph.routeBetween(DROP.baseNode, id)).filter(Boolean);
+    const route = paths.sort((a, b) => a.m - b.m)[0];
+    const name = dest.name.replace('A Block hostel', 'A Block Hostel').replace('volleyball Court', 'Volleyball Court');
+    return { name, route };
+  }).filter(dest => dest.route);
+}
+
+function drawMap(graph, route, name) {
   const coords = route.coords.map(graph.xy);
   const xs = coords.map(p => p[0]), ys = coords.map(p => p[1]);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
@@ -34,8 +43,8 @@ function drawMap(graph, endId, name) {
   [$('drop-base'), $('drop-target')].forEach((marker, i) => {
     const [x, y] = ends[i], label = marker.querySelector('text');
     marker.setAttribute('transform', 'translate(' + pixel(ends[i]) + ')');
-    label.setAttribute('x', x > 360 ? 12 : -12);
-    label.setAttribute('text-anchor', x > 360 ? 'end' : 'start');
+    label.setAttribute('x', x > 300 ? 12 : -12);
+    label.setAttribute('text-anchor', x > 300 ? 'end' : 'start');
     label.setAttribute('y', y < ends[1 - i][1] ? -27 : 35);
     label.textContent = i ? name : 'Central Pad';
   });
@@ -58,6 +67,25 @@ export async function initDropTour() {
   const graph = await loadCampus();
   const dest = $('drop-dest'), play = $('drop-play'), slider = $('drop-time'), board = $('drop-demo');
   const map = $('drop-map'), bay = $('drop-bay');
+  const itemSelect = $('drop-item'), plus = $('drop-plus'), minus = $('drop-minus');
+  const appLink = $('drop-app'), appBase = new URL(appLink.href);
+  const routes = deliveryRoutes(graph);
+  const used = new Set();
+  dest.replaceChildren();
+  for (const { name, route } of routes) {
+    const node = route.nodes.at(-1);
+    // Shared building entrances still need distinct options in the selector.
+    const value = used.has(node) ? node + '-' + dest.length : String(node);
+    used.add(node);
+    const suffix = route.m > DROP.rangeM ? ' · out of range' : '';
+    dest.add(new Option(name + ' · ' + Math.round(route.m) + ' m' + suffix, value));
+  }
+  dest.value = '236';
+  itemSelect.replaceChildren(...ITEMS.map(item => new Option(item.name + ' · ' + item.g + ' g', item.id)));
+  itemSelect.value = 'ors';
+  dest.disabled = itemSelect.disabled = false;
+  $('drop-meter').max = DROP.maxG;
+  let quantity = 1, selectedItem, choice, inRange;
   const steps = [...board.querySelectorAll('[data-drop-step]')];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let route, time = 0, previousPhase = -1, previousEnd = false;
@@ -69,7 +97,7 @@ export async function initDropTour() {
     const done = time >= duration;
     const step = starts.filter(start => start <= time).length - 1;
     const phase = phases[step], u = clamp((time - starts[step]) / phase.seconds);
-    const name = dest.selectedOptions[0].text;
+    const name = choice.name;
     const closeup = step === 2 || step === 4;
     if (step !== previousPhase || done !== previousEnd) {
       previousPhase = step;
@@ -78,8 +106,18 @@ export async function initDropTour() {
       map.setAttribute('aria-hidden', String(closeup));
       bay.setAttribute('aria-hidden', String(!closeup));
       $('drop-phase-no').textContent = '0' + (step + 1) + ' / 06';
-      $('drop-phase-title').textContent = done ? 'Back at Central Pad' : phase.title;
-      $('drop-phase-copy').textContent = done ? 'The sample order is complete. Choose another pickup point or replay this delivery.' : phase.copy;
+      const title = $('drop-phase-title'), copy = $('drop-phase-copy');
+      title.textContent = phase.title;
+      copy.textContent = phase.copy || '';
+      if (!inRange) {
+        title.textContent = 'Outside demo range';
+        copy.textContent = name + ' is beyond the ' + DROP.rangeM + ' m route limit. Choose a closer pickup point to play the delivery.';
+      } else if (done) {
+        title.textContent = 'Back at Central Pad';
+        copy.textContent = 'Delivery complete. Choose another pickup point or replay this trip.';
+      } else if (step === 0) {
+        copy.textContent = quantity + ' × ' + selectedItem.name + ' for ' + name + '. The ' + DROP.boxG + ' g box counts toward the ' + DROP.maxG + ' g limit.';
+      }
       steps.forEach((button, i) => button.setAttribute('aria-pressed', String(i === step)));
       board.dataset.phase = String(step);
     }
@@ -98,7 +136,7 @@ export async function initDropTour() {
       const path = $('drop-planned'), point = path.getPointAtLength(fraction * route.length);
       $('drop-craft').setAttribute('transform', 'translate(' + point.x.toFixed(1) + ' ' + point.y.toFixed(1) + ')');
       $('drop-trail').setAttribute('stroke-dasharray', fraction.toFixed(4) + ' 1');
-      if (step === 0) { label = 'Demo box + items'; value = '80 g + 45 g'; }
+      if (step === 0) { label = 'From Central Pad'; value = route.metres + ' m'; }
       else if (step === 1) { label = 'Approved route'; value = route.metres + ' m'; }
       else if (step === 3) { label = 'To ' + name; value = Math.round((1 - fraction) * route.metres) + ' m'; }
       else { label = 'To Central Pad'; value = Math.round(fraction * route.metres) + ' m'; }
@@ -106,7 +144,8 @@ export async function initDropTour() {
     setText($('drop-readout-label'), label);
     setText($('drop-readout'), value);
     slider.value = Math.round(time / duration * 1000);
-    slider.setAttribute('aria-valuetext', phase.title + ', ' + Math.round(u * 100) + '%');
+    slider.style.setProperty('--played', (time / duration * 100).toFixed(1) + '%');
+    slider.setAttribute('aria-valuetext', $('drop-phase-title').textContent + ', ' + Math.round(u * 100) + '%');
     setText(play, done ? 'Replay delivery' : playing ? 'Pause delivery' : 'Play delivery');
   }
   function tick(now) {
@@ -130,8 +169,35 @@ export async function initDropTour() {
     time = seconds;
     resume();
   }
-  function selectRoute() {
-    route = drawMap(graph, Number(dest.value), dest.selectedOptions[0].text);
+  function updateOrder(autoplay = false) {
+    selectedItem = ITEMS[itemSelect.selectedIndex];
+    const mass = DROP.boxG + selectedItem.g * quantity;
+    const atLimit = mass + selectedItem.g > DROP.maxG;
+    plus.disabled = atLimit;
+    minus.disabled = quantity <= 1;
+    $('drop-qty').value = quantity;
+    $('drop-mass').textContent = mass + ' / ' + DROP.maxG + ' g';
+    $('drop-meter').value = mass;
+    $('drop-check').textContent = atLimit
+      ? 'Another item would exceed ' + DROP.maxG + ' g. You have ' + (DROP.maxG - mass) + ' g left.' : '';
+    const selectedRoute = routes[dest.selectedIndex];
+    if (choice !== selectedRoute) {
+      choice = selectedRoute;
+      route = drawMap(graph, choice.route, choice.name);
+      map.setAttribute('aria-label', 'Campus path from Central Pad to ' + choice.name + ', ' + route.metres + ' metres');
+    }
+    inRange = choice.route.m <= DROP.rangeM && choice.route.m >= 10;
+    play.disabled = slider.disabled = !inRange;
+    for (const button of steps) button.disabled = !inRange;
+    const url = new URL(appBase);
+    if (inRange) {
+      url.searchParams.set('pickup', 'n' + choice.route.nodes.at(-1));
+      url.searchParams.set('item', selectedItem.id);
+      url.searchParams.set('qty', quantity);
+    }
+    appLink.href = url.href;
+    appLink.textContent = inRange ? 'Continue in the app' : 'Open the ordering app';
+    playing = inRange && autoplay && !reduced.matches;
     time = 0;
     previousPhase = -1;
     resume();
@@ -148,11 +214,22 @@ export async function initDropTour() {
     playing = !playing;
     resume();
   });
-  dest.addEventListener('change', selectRoute);
-  reduced.addEventListener('change', () => { playing = !reduced.matches && time < duration; resume(); });
+  dest.addEventListener('change', () => updateOrder());
+  itemSelect.addEventListener('change', () => {
+    quantity = 1;
+    updateOrder();
+  });
+  minus.addEventListener('click', () => {
+    quantity--;
+    updateOrder();
+  });
+  plus.addEventListener('click', () => {
+    quantity++;
+    updateOrder();
+  });
+  reduced.addEventListener('change', () => { playing = inRange && !reduced.matches && time < duration; resume(); });
   document.addEventListener('visibilitychange', resume);
   bay.removeAttribute('hidden');
-  play.disabled = slider.disabled = false;
-  selectRoute();
+  updateOrder(true);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; resume(); }, { threshold: .04 }).observe(board);
 }

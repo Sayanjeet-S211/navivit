@@ -5,7 +5,7 @@ const clamp = value => Math.max(0, Math.min(1, value));
 const ease = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
 const turn = Math.PI * 2;
-const shots = { orbit: 18, explode: 11, handoff: 12 };
+const shots = { orbit: 25, explode: 11, handoff: 12 };
 const base = { azimuth: .57, elevation: .38, zoom: 1, separation: 0, center: [0, 0, 30], door: 0, pin: true, rotor: 0 };
 const chapters = [
   { title: 'Assembly' },
@@ -20,12 +20,12 @@ const chapters = [
 function heroPose(shot, phase) {
   const state = { ...base };
   if (shot === 'orbit') {
-    state.zoom = .91;
+    state.zoom = .955;
     state.azimuth += phase * turn;
     state.elevation += .13 * Math.sin(phase * turn);
     state.center = [0, 0, 30 + 5 * Math.sin(phase * turn * 2)];
     state.rotor = phase * turn * 12;
-    return [state, 'Assembled · orbiting the airframe', '15', 'Parcel bay'];
+    return [state, 'F450 · Assembled', '15', 'Parcel bay'];
   }
   if (shot === 'explode') {
     state.separation = (1 - Math.cos(phase * turn)) / 2;
@@ -67,7 +67,8 @@ export function initMotionTour(model) {
   const renderer = createRenderer($('tour-canvas'), model), canvas = renderer.canvas;
   let active, shot = 'orbit', playing = !media.matches, phase = 0, position = 0, storyRotor = 0;
   let frame = 0, previous = 0, dirty = true;
-  let lastHeroPose, transition;
+  let lastHeroPose, transition, pointer;
+  let rotation = 0;
   const transitionSeconds = .6;
 
   function blendShot(to, dt) {
@@ -87,8 +88,9 @@ export function initMotionTour(model) {
   }
 
   function playback() {
-    play.disabled = false;
-    play.textContent = playing ? 'Ⅱ  Pause' : '▷  Play';
+    play.disabled = scrub.disabled = false;
+    play.dataset.playing = String(playing);
+    play.title = playing ? 'Pause animation' : 'Play animation';
     play.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation');
   }
   function redraw() {
@@ -107,10 +109,12 @@ export function initMotionTour(model) {
       dirty = false;
       const state = active === hero ? heroPose(shot, phase) : [storyPose(position, storyRotor)];
       const [destination, description, code, name] = state;
+      if (active === hero) destination.azimuth += rotation;
       const pose = active === hero ? blendShot(destination, dt) : destination;
       const width = active.clientWidth, height = active.clientHeight;
       if (width && height) {
-        const ratio = Math.min(devicePixelRatio, renderer.mode === 'WebGL' ? 1.6 : 1);
+        const ratio = renderer.mode === 'WebGL' ? Math.min(2, devicePixelRatio)
+          : Math.min(1.4, Math.max(1, 780 / width));
         const w = Math.round(width * ratio), h = Math.round(height * ratio);
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         const camera = cameraAt(width, height, pose);
@@ -124,9 +128,11 @@ export function initMotionTour(model) {
           const [x, y] = project(camera, ...point);
           if (tag.textContent !== name) tag.textContent = name;
           tag.classList.toggle('tag-above', shot === 'handoff');
+          tag.classList.toggle('orbit-tag', shot === 'orbit');
           tag.style.translate = x.toFixed(1) + 'px ' + y.toFixed(1) + 'px';
           if (caption.textContent !== description) caption.textContent = description;
           scrub.value = Math.round(phase * 1000);
+          scrub.style.setProperty('--played', (phase * 100).toFixed(1) + '%');
           scrub.setAttribute('aria-valuetext', description);
         }
         active.dataset.ready = 'true';
@@ -178,6 +184,32 @@ export function initMotionTour(model) {
   new ResizeObserver(measure).observe(story);
   document.addEventListener('visibilitychange', () => { previous = 0; if (!document.hidden) measure(); });
   media.addEventListener('change', () => { transition = undefined; playing = !media.matches; playback(); measure(); });
+  // A horizontal drag takes control of the camera. Vertical touch scrolling remains native.
+  hero.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || active !== hero) return;
+    pointer = { id: event.pointerId, x: event.clientX, start: rotation, dragging: false };
+    hero.setPointerCapture(event.pointerId);
+  });
+  hero.addEventListener('pointermove', event => {
+    if (event.pointerId !== pointer?.id) return;
+    const dx = event.clientX - pointer.x;
+    if (!pointer.dragging) {
+      if (Math.abs(dx) < 5) return;
+      pointer.dragging = true;
+      hero.classList.add('is-dragging');
+      playing = false;
+      transition = undefined;
+      playback();
+    }
+    rotation = pointer.start + dx * turn / hero.clientWidth;
+    redraw();
+  });
+  hero.addEventListener('lostpointercapture', event => {
+    if (pointer?.id === event.pointerId) {
+      pointer = undefined;
+      hero.classList.remove('is-dragging');
+    }
+  });
   play.addEventListener('click', () => { playing = !playing; previous = 0; playback(); redraw(); });
   scrub.addEventListener('pointerdown', () => {
     playing = false;
@@ -192,6 +224,7 @@ export function initMotionTour(model) {
     redraw();
   });
   shotButtons.forEach(button => button.addEventListener('click', () => {
+    rotation = 0;
     shot = button.dataset.shot;
     playing = !media.matches;
     phase = shot === 'explode' ? .20 : 0;

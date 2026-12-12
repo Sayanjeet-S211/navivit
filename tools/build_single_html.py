@@ -12,7 +12,7 @@ from pathlib import Path
 SITE = Path(sys.argv[1])
 OUT = Path(sys.argv[2])
 LIVE = 'https://sayanjeet-s211.github.io/navivit/'
-MIME = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json'}
+MIME = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2'}
 
 
 def b64(data: bytes) -> str:
@@ -32,10 +32,14 @@ def inline_images(text: str) -> str:
 
 
 modules = ['main', 'data', 'delivery', 'motion-tour', 'drop-tour', 'delivery-parts', 'delivery-renderer', 'campus', 'graph', 'hud']
-imports = {}
+imports = {
+    'navi-drop-catalog': 'data:text/javascript;base64,' + b64((SITE / 'app/js/drop-catalog.js').read_bytes()),
+}
 for module in modules:
     src = (SITE / f'assets/js/{module}.js').read_text(encoding='utf-8')
     src = re.sub(r"""(['"])\./([\w-]+)\.js\1""", lambda m: f"'navi-{m[2]}'", src)
+    if module == 'drop-tour':
+        src = src.replace('../../app/js/drop-catalog.js', 'navi-drop-catalog')
     if module == 'data':
         for private_field in ('TEAM', 'PARTS'):
             src = re.sub(rf'export const {private_field} = \[.*?^\];',
@@ -46,6 +50,8 @@ for module in modules:
 
 html = (SITE / 'index.html').read_text(encoding='utf-8')
 css = inline_images((SITE / 'assets/css/site.css').read_text(encoding='utf-8'))
+css = re.sub(r'\.\./\.\./app/fonts/([a-z0-9-]+\.woff2)',
+             lambda match: data_url(SITE / 'app/fonts' / match[1]), css)
 html = html.replace(
     '<link rel="stylesheet" href="assets/css/site.css">',
     f'<style>\n{css}\n</style>\n<script type="importmap">{json.dumps({"imports": imports})}</script>',

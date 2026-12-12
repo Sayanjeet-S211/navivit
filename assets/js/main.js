@@ -98,20 +98,57 @@ function renderTeam() {
 /* ---------------- Navigation, reveal, dialog ---------------- */
 function initNav() {
   const nav = $('#site-nav'), toggle = $('#menu-toggle');
+  const details = $('.more-nav', nav);
+  const closeNav = () => {
+    details.open = false;
+    nav.classList.remove('open');
+    toggle.setAttribute('aria-expanded', 'false');
+  };
   toggle.addEventListener('click', () => {
-    const open = nav.classList.toggle('open');
-    toggle.setAttribute('aria-expanded', String(open));
+    if (nav.classList.contains('open')) closeNav();
+    else {
+      nav.classList.add('open');
+      toggle.setAttribute('aria-expanded', 'true');
+    }
   });
-  nav.addEventListener('click', e => { if (e.target.closest('a')) { nav.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); } });
-  const links = new Map($$('a', nav).map(a => [a.getAttribute('href').slice(1), a]));
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(en => {
-      if (!en.isIntersecting) return;
-      links.forEach(a => a.classList.remove('active'));
-      links.get(en.target.id)?.classList.add('active');
-    });
-  }, { rootMargin: '-40% 0px -55% 0px' });
-  links.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
+  document.addEventListener('click', event => {
+    if (toggle.contains(event.target)) return;
+    if (!nav.contains(event.target) || event.target.closest('a,button')) closeNav();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (details.open) {
+      details.open = false;
+      $('summary', details).focus();
+    } else if (nav.classList.contains('open')) {
+      closeNav();
+      toggle.focus();
+    }
+  });
+  nav.addEventListener('focusout', event => {
+    if (event.relatedTarget && !nav.contains(event.relatedTarget) && event.relatedTarget !== toggle) closeNav();
+  });
+  const links = new Map($$('a', nav).map(a => [a.hash.slice(1), a]));
+  const sections = $$('[data-tour]');
+  let pending = false;
+  function highlight() {
+    pending = false;
+    const offset = window.innerHeight * .33;
+    const active = sections.filter(section => section.getBoundingClientRect().top <= offset).at(-1);
+    for (const [id, link] of links) {
+      const selected = active?.id === id;
+      link.classList.toggle('active', selected);
+      if (selected) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+  }
+  function update() {
+    if (!pending) requestAnimationFrame(highlight);
+    pending = true;
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  highlight();
 }
 
 function initReveal() {
@@ -165,7 +202,7 @@ function initPresent() {
   $('#tour-prev').addEventListener('click', () => go(nearest() - 1));
   $('#tour-exit').addEventListener('click', exit);
   document.addEventListener('keydown', e => {
-    if (tour.hidden || e.target.matches('input,select,textarea')) return;
+    if (tour.hidden || $('#sources').open || e.target.matches('input,select,textarea')) return;
     if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); go(nearest() + 1); }
     else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(nearest() - 1); }
     else if (e.key === 'Escape') exit();

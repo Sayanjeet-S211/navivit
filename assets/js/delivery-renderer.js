@@ -76,7 +76,9 @@ function webglRenderer(canvas, gl, model) {
     void main() {
       vec3 normal = normalize(cross(dFdx(world), dFdy(world)));
       float shade = 0.58 + 0.46 * max(0.0, dot(normal, vec3(0.39, 0.45, 0.80)));
-      pixel = vec4(min(vec3(1.0), color * shade + 0.028), 1.0);
+      // A cool fill keeps the dark propellers visible against the studio background.
+      vec3 fill = vec3(0.028) + (1.0 - max(max(color.r, color.g), color.b)) * vec3(0.065, 0.091, 0.11);
+      pixel = vec4(min(vec3(1.0), color * shade + fill), 1.0);
     }`;
   const shader = (type, source) => {
     const object = gl.createShader(type);
@@ -203,9 +205,11 @@ function softwareRenderer(canvas, model) {
       const key = rgb[0] * 65536 + rgb[1] * 256 + rgb[2];
       if (!palettes.has(key)) {
         const rgba = new Uint8ClampedArray(32 * 4);
+        const darkness = 1 - Math.max(...rgb) / 255;
+        const fill = [17, 23, 28].map(v => 7 + v * darkness);
         for (let i = 0; i < 32; i++) {
           const shade = 0.58 + i * 0.46 / 31;
-          for (let j = 0; j < 3; j++) rgba[i * 4 + j] = rgb[j] * shade + 7;
+          for (let j = 0; j < 3; j++) rgba[i * 4 + j] = rgb[j] * shade + fill[j];
           rgba[i * 4 + 3] = 255;
         }
         palettes.set(key, new Uint32Array(rgba.buffer));

@@ -4,34 +4,9 @@
 const L = window.L;
 import { DeviceLocation } from './sensors.js';
 
-export const DROP = Object.freeze({
-  baseNode: 50,          // the single pickup and launch spot: Central Pad
-  baseName: 'Central Pad',
-  rangeM: 500,           // what the current build can see and the RC radio reaches
-  rangeExtM: 900,        // battery-limited; needs long-range telemetry and a spotter
-  // Delivery flight profile (planning estimates). No visitor walks under a delivery, so the drone
-  // flies at cruise speed instead of walking pace.
-  climbMps: 2.5, descentMps: 1.5, spoolS: 5, settleS: 4, heightM: 15,
-  // Delivery speeds. Standard = ArduPilot's default waypoint speed (WPNAV_SPEED 1000 cm/s).
-  // Express = about the realistic top speed of this F450 (A2212 1000KV, 1045 props, 3S) carrying the
-  // box; it needs WPNAV_SPEED raised to 1500 and test flights. Both are estimates until measured.
-  speeds: {
-    standard: { label: 'Standard', cruiseMps: 10, accelMps2: 2, drainPctS: 0.12, stopM: 20 },
-    express: { label: 'Express', cruiseMps: 15, accelMps2: 3, drainPctS: 0.16, stopM: 40 }
-  },
-  hoverDrainPctS: 0.115, // about 14 A from 3300 mAh
-  boxG: 80, maxG: 300,
-  snapMaxM: 150          // a drop point must be within this of you; the drone never lands on a raw phone fix
-});
+import { DROP, ITEMS } from './drop-catalog.js';
+export { DROP, ITEMS };
 
-export const ITEMS = [
-  { id: 'para', name: 'Paracetamol strip', note: '10 tablets, OTC', g: 20, ic: 'pill' },
-  { id: 'ors', name: 'ORS sachets ×2', note: 'Oral rehydration', g: 45, ic: 'drop' },
-  { id: 'aid', name: 'Plasters & antiseptic', note: 'Small wound kit', g: 60, ic: 'band' },
-  { id: 'kit', name: 'First-aid pouch', note: 'Gauze, tape, wipes', g: 150, ic: 'plus' },
-  { id: 'noodle', name: 'Cup noodles (sealed, dry)', note: 'Add hot water yourself', g: 75, ic: 'cup' },
-  { id: 'docs', name: 'Document envelope', note: 'A4, up to 10 sheets', g: 50, ic: 'doc' }
-];
 const ITEM_SVG = {
   pill: '<path d="M11.5 18.5l7-7a4.2 4.2 0 0 0-6-6l-7 7a4.2 4.2 0 0 0 6 6zM9 9l6 6"/>',
   plus: '<rect x="4" y="6" width="16" height="13" rx="2.5"/><path d="M12 9.5v6M9 12.5h6M9 6V4.5h6V6"/>',
@@ -74,7 +49,21 @@ export function installDrop(ctx) {
     return { near, inRange: inRange && inRange !== near && inRange.walk <= DROP.snapMaxM ? inRange : null };
   }
   const D = { speedMode: settings.get('drop.speed', 'standard'), cart: Object.fromEntries(ITEMS.map(i => [i.id, 0])), destId: null, loc: null, locMode: null, gps: null, active: null, timers: [], raf: 0, history: settings.get('drop.history', []) };
-  D.cart.para = 1; D.cart.ors = 1;
+  // A showcase link can prefill a draft. Validate against the same limits as the cart.
+  const params = new URLSearchParams(location.search);
+  const item = ITEMS.find(i => i.id === params.get('item'));
+  const qty = Number(params.get('qty'));
+  const destination = dests.find(d => d.id === params.get('pickup'));
+  if (location.hash === '#drop' && item && destination && destination.dist >= 10 &&
+      destination.dist <= DROP.rangeM && Number.isInteger(qty) && qty > 0 &&
+      DROP.boxG + qty * item.g <= DROP.maxG) {
+    D.cart[item.id] = qty;
+    D.destId = destination.id;
+    D.manualPick = true;
+  } else {
+    D.cart.para = 1;
+    D.cart.ors = 1;
+  }
   const itemsG = () => ITEMS.reduce((s, i) => s + i.g * D.cart[i.id], 0);
   const speed = () => settings.get('demoSpeed', 1) >= 3 ? settings.get('demoSpeed', 1) : 1;
   const dest = () => dests.find(d => d.id === D.destId) || null;
