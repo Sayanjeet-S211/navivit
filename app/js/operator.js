@@ -2,6 +2,7 @@
 // (token only if the server requires one). Without one (e.g. GitHub Pages) it runs in DEMO mode:
 // it drives the simulated ground station of the visitor app open in another tab of this browser.
 import { DeviceLocation } from './sensors.js';
+import { placeMatches } from './campus.js';
 import { operationsMap } from './operations-map.js';
 import { $, esc, announce, icon } from './ui.js';
 import { fmtDist } from './config.js';
@@ -56,8 +57,8 @@ function start() {
   if (mode === 'demo') {
     p.className = 'mode-pill demo';
     p.textContent = 'Simulation';
-    $('#mode-help').textContent = 'Simulation only. Keep the visitor app open in another tab of this browser. Turn off auto-approval to review each request.';
-    $('#demo-note').hidden = false;
+    $('#mode-help').textContent = 'Keep the visitor tab open while you use the simulator.';
+    $('#demo-note').hidden = !channel;
     $('#connection').textContent = 'Waiting for visitor app';
   } else {
     p.className = 'mode-pill live';
@@ -70,6 +71,11 @@ function start() {
   timer = setInterval(poll, 1000);
 }
 
+function connection(message) {
+  const label = $('#connection');
+  if (label.textContent !== message) label.textContent = message;
+}
+
 async function poll() {
   // Serialize requests and refresh once more if an operator action finished mid-poll.
   if (syncing) { refreshAgain = true; return; }
@@ -77,13 +83,12 @@ async function poll() {
   try {
     const next = await call('operator/sessions');
     data = next;
-    $('#connection').textContent = mode === 'demo' ? 'Visitor app linked' : 'Station linked';
+    connection(mode === 'demo' ? 'Visitor app linked' : 'Station linked');
     $('#op-status').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour12:false});
   } catch (e) {
     data = null; pairedTab = null;
     $('#op-status').textContent = '';
-    $('#connection').textContent = mode === 'demo' ? 'Waiting for visitor app' : 'Station disconnected';
-    if (mode === 'demo' && !channel) $('#connection').textContent = 'This browser cannot link tabs';
+    connection(mode !== 'demo' ? 'Station disconnected' : channel ? 'Waiting for visitor app' : 'This browser cannot link tabs');
     if (e.status === 401) { clearInterval(timer); try { sessionStorage.removeItem('navi.operator'); } catch {} location.reload(); }
   } finally {
     syncing=false;
@@ -171,11 +176,11 @@ function renderPads(force = false) {
   const key = JSON.stringify([!!data,all.map(p=>[p.id,p.name,p.status,p.handoff,p.approval])]);
   if (!force && key === lastPads) return;
   lastPads=key;
-  const filter = $('#pad-filter').value;
+  const filter = data ? $('#pad-filter').value : 'all';
   const q = $('#pad-search').value.trim().toLowerCase();
   const priority = p => p.status === 'busy' ? 0 : p.status !== 'ready' || !p.handoff ? 1 : 2;
   const pads = all.filter(p=>(filter === 'all' || (filter === 'crew' ? p.handoff === false : p.status === filter))
-    && (p.name+' '+p.kind+' '+p.id).toLowerCase().includes(q))
+    && (placeMatches(p.name, p.kind, q) || p.id.toLowerCase().includes(q)))
     .sort((a,b)=>priority(a)-priority(b) || a.name.localeCompare(b.name));
   page=Math.min(page,Math.max(0,Math.ceil(pads.length/perPage)-1));
   const start = page*perPage, visible=pads.slice(start,start+perPage);
@@ -184,9 +189,12 @@ function renderPads(force = false) {
   $('#pad-total').textContent = pads.length ? `${start+1}–${start+visible.length} of ${pads.length} pads` : '0 pads';
   const markup = visible.map(p=>{
     const id=esc(p.id), st=esc(p.status);
-    const kind=({source:'Source',junction:'Junction',destination:'Entrance',gate:'Gate'})[p.kind] || p.kind;
+    const sharedName = all.some(other=>other.id !== p.id && other.name === p.name);
+    const kind = sharedName ? (/-e2$/.test(p.id) ? 'Entrance 2' : 'Entrance 1')
+      : ({source:'Launch site',junction:'Path junction',destination:'Entrance',gate:'Gate'})[p.kind] || p.kind;
+    const site = kind + (p.approval==='approved' ? ' · Approved' : ' · Proposed');
     return `<article class="pad-row" data-key="${id}">
-      <button class="locate-pad" data-locate="${id}" aria-label="Show ${esc(p.name)} on map" ${opMap ? '' : 'disabled'}>${icon('pin')}<span><b>${esc(p.name)}</b><small>${esc(kind)} · ${p.approval==='approved' ? 'Approved' : 'Proposed'} · ${esc(p.id)}</small></span></button>
+      <button class="locate-pad" data-locate="${id}" aria-label="Show ${esc(p.name)} on map, ${esc(site)}" title="${id}" ${opMap ? '' : 'disabled'}>${icon('pin')}<span><b>${esc(p.name)}</b><small>${esc(site)}</small></span></button>
       <div class="pad-actions">
         <label class="pad-select ${st}"><select data-pad="${id}" aria-label="${esc(p.name)} readiness" ${!data || st==='busy' ? 'disabled' : ''}>${['ready','unavailable','unknown',...(st==='busy'?['busy']:[])].map(k=>`<option value="${k}" ${k===st?'selected':''}>${k[0].toUpperCase()+k.slice(1)}</option>`).join('')}</select></label>
         <button class="crew" aria-pressed="${!!p.handoff}" data-handoff="${p.handoff?0:1}" data-pid="${id}" aria-label="Handoff crew at ${esc(p.name)}" ${data?'':'disabled'}>${icon('user')}${!data?'Unknown':p.handoff?'Crew':'No crew'}</button>
@@ -222,15 +230,17 @@ function render() {
   $('#ready-count').textContent = connected ? ready+' / '+total : '–';
   $('#auto').disabled = !data;
   $('#auto').setAttribute('aria-checked',String(!!data?.autoApprove));
-  $('#auto-detail').textContent = !connected ? 'Connect to manage requests.' : data.autoApprove ? 'New requests pass automatically.' : 'Review each request here.';
+  $('#auto-detail').textContent = !connected ? 'Connect to manage requests.' : data.autoApprove ? 'Requests are approved as they arrive.' : 'You’ll review each request.';
   $('#aircraft').textContent = data?.aircraftAvailable ?? '–';
   $('[data-aircraft="-1"]').disabled=!connected || data.aircraftAvailable<=0;
   $('[data-aircraft="1"]').disabled=!connected || data.aircraftAvailable>=4;
-  $('#activity-count').hidden = !connected;
-  $('#activity-count').textContent = pending ? pending+' to review' : 'Up to date';
-  $('#demo-note').hidden=mode!=='demo'||connected;
-  $('#no-requests').hidden=!!list.length || !!order || (!connected && mode==='demo');
-  $('#no-requests').textContent = !connected ? 'Waiting for the ground station.' : mode==='demo' ? 'No requests yet. Plan a trip or place an order in the linked visitor app.' : 'No visitor requests yet.';
+  $('#activity-count').hidden = !pending;
+  $('#activity-count').textContent = pending ? pending+' to review' : '';
+  $('#demo-note').hidden=mode!=='demo'||connected||!channel;
+  $('#no-requests').hidden=!!list.length || !!order || !$('#demo-note').hidden;
+  $('#no-requests').textContent = !connected
+    ? (mode==='demo' ? 'Open both pages in a browser that supports communication between tabs.' : 'Waiting for the ground station.')
+    : mode==='demo' ? 'No requests yet. Ask for a guide or place an order in the visitor tab.' : 'No visitor requests yet.';
   $('#queue').hidden=!list.length && !order;
   $('#guide-ops').hidden=!list.length;
   $('#guide-ops').style.order=list.some(s=>s.request?.state==='AWAITING_OPERATOR') || (!delivery && list.length) ? '-1' : '0';
@@ -243,7 +253,7 @@ function render() {
     return `<article class="op-session" data-key="${esc(s.sessionId)}">
       <div class="between"><h3>${esc(r?.destination || 'Planning a trip')}${r?.pad ? ` <small class="muted">from ${esc(r.pad)}</small>` : ''}</h3>${r ? `<span class="op-state ${r.state === 'AWAITING_OPERATOR' ? 'await' : ''}">${esc(r.state.toLowerCase().replaceAll('_',' '))}</span>` : ''}</div>
       <p class="progress-readout">${m ? esc(m.status)+' · '+fmtDist(m.visitorProgressM)+' / '+fmtDist(m.guidedLengthM) : r?.reason ? esc(r.reason) : r ? 'Guide request' : 'Waiting for a guide request'}</p>
-      <details class="details-tele"><summary>Session details and telemetry</summary>
+      <details class="details-tele"><summary>Flight and visitor details</summary>
       <dl class="kv">
         <dt>Mission</dt><dd>${esc(m ? m.status + (m.rc ? ' · RC' : '') + (m.legCount ? ` · leg ${m.legIndex + 1}/${m.legCount}` : '') : '—')}</dd><dt>Hold</dt><dd>${esc(m?.holdReason || '—')}</dd>
         <dt>Visitor progress</dt><dd>${m ? `${fmtDist(m.visitorProgressM)} / ${fmtDist(m.guidedLengthM)}` : '—'}</dd><dt>Lead</dt><dd>${m?.leadM != null && ['leading', 'waiting', 'paused'].includes(m.status) ? Math.round(m.leadM) + ' m' : '—'}</dd>

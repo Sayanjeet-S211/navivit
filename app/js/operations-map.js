@@ -20,10 +20,14 @@ export async function operationsMap(onPad) {
   $('#site-weight').textContent = DROP.maxG+' g';
   $('#campus-facts').hidden = false;
   const route = L.layerGroup().addTo(view.map);
-  let selected, pathNode, padKey;
+  let selected, pathNode, padKey, routeCoords;
   const selection = $('#op-map-selection');
-  function fit() {
+  function fit(showRoute = false) {
     view.invalidate();
+    if (showRoute && routeCoords) {
+      view.map.fitBounds(routeCoords, {paddingTopLeft:[42,46],paddingBottomRight:[78,50],maxZoom:18.5,animate:false});
+      return;
+    }
     view.map.fitBounds(campus.boundary, {paddingTopLeft:[15,15],paddingBottomRight:[56,24],animate:false});
   }
   function select(pad) {
@@ -42,7 +46,7 @@ export async function operationsMap(onPad) {
   $('#map-in').onclick = () => view.map.zoomIn();
   $('#map-out').onclick = () => view.map.zoomOut();
   $('#map-reset').onclick = () => select(null);
-  new ResizeObserver(()=>{ if (!selected) fit(); else view.invalidate(); }).observe(view.el);
+  new ResizeObserver(()=>{ if (!selected) fit(true); else view.invalidate(); }).observe(view.el);
   fit();
   atlas('operator');
   const update = data => {
@@ -55,6 +59,9 @@ export async function operationsMap(onPad) {
       pathNode = node;
       route.clearLayers();
       const path = campus.node(node) && campus.path(DROP.baseNode,node);
+      // Frame a new delivery once. Leave manual zoom and selected pads alone during updates.
+      routeCoords = path?.coords;
+      if (!selected) fit(true);
       if (path) {
         L.polyline(path.coords,{pane:'route',weight:9,className:'rt-glow',interactive:false}).addTo(route);
         L.polyline(path.coords,{pane:'route',weight:4,className:'rt-guided',interactive:false}).addTo(route);

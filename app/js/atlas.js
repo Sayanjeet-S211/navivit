@@ -4,7 +4,7 @@ import { esc } from './ui.js';
 const L = window.L;
 const priority = ['main-gate', 'academic-block-1', 'admin-block', 'north-square', '2nd-gate', 'a-block-hostel', 'football-ground', 'gazebo', 'cricket-ground', 'academic-block-4', 'f-block-hostel', 'guest-house', 'swimming-pool'];
 const rank = id => priority.includes(id) ? priority.indexOf(id) : priority.length;
-const compact = name => name.replace('Academic Block ', 'AB ').replace('Mahatma Gandhi Auditorium', 'MG Auditorium');
+const compact = name => name.replace('Academic Block ', 'AB').replace('Mahatma Gandhi Auditorium', 'MG Auditorium');
 const overlap = (a,b) => a.x < b.x+b.w && b.x < a.x+a.w && a.y < b.y+b.h && b.y < a.y+a.h;
 
 export function installAtlas(view, choose) {
@@ -47,15 +47,15 @@ export function installAtlas(view, choose) {
       const r = pin.getBoundingClientRect();
       blockers.push({x:r.x-rect.x-4,y:r.y-rect.y-3,w:r.width+8,h:r.height+6});
     }
-    const fontSize = small ? 11 : 12;
+    const fontSize = small ? 11 : op ? 12 : 14;
     measure.font = '600 '+fontSize+'px Inter, sans-serif';
     let count = 0;
     for (const place of ordered) {
       if (count >= cap) break;
       const ll = place.entranceLL[0], pt = map.latLngToContainerPoint(ll);
       const text = compact(place.name);
-      const w = Math.ceil(measure.measureText(text).width)+18, h = small ? 24 : 27;
-      const gap = canChoose && !view.showPads ? 7 : 14;
+      const w = Math.ceil(measure.measureText(text).width)+18, h = small ? 26 : 30;
+      const gap = canChoose && !view.showPads ? 5 : 12;
       const options = [[gap,-h/2],[-w-gap,-h/2],[-w/2,-gap-h],[-w/2,gap]];
       if (pt.x<clip.l||pt.x>clip.r||pt.y<clip.t||pt.y>clip.b) continue;
       const position = options.find(([dx,dy])=>{
@@ -70,7 +70,7 @@ export function installAtlas(view, choose) {
       blockers.push({x:pt.x+dx-4,y:pt.y+dy-4,w:w+8,h:h+8},{x:pt.x-7,y:pt.y-7,w:14,h:14});
       const action = screen === 'directory' ? 'Route to ' : 'Start at ';
       const label = canChoose ? '<button type="button" aria-label="'+esc(action+place.name)+'">'+esc(text)+'</button>' : '<span>'+esc(text)+'</span>';
-      const icon = L.divIcon({className:'atlas-label'+(canChoose?' selectable':'')+(small?' compact':''),
+      const icon = L.divIcon({className:'atlas-label'+(canChoose?' selectable':'')+(small?' compact':'')+(place.id==='main-gate'?' gate':''),
         html:label+(canChoose && !view.showPads ? '<i style="left:'+(-dx)+'px;top:'+(-dy)+'px"></i>':''),
         iconSize:[w,h],iconAnchor:[-dx,-dy]});
       const mark = L.marker(ll,{ icon, pane:'placeNames', interactive:false,keyboard:false }).addTo(layer);

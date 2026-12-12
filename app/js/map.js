@@ -16,10 +16,11 @@ export class MapView {
     this.onPad = onPad;
     this.campus = campus; this.onTap = onTap; this.onTileError = onTileError;
     this.map = L.map(el, { zoomControl: false, zoomSnap: 0.25, attributionControl: true, maxZoom: 20, minZoom: 13, tap: true, keyboard: true });
+    L.control.scale({imperial:false, maxWidth:96, position:'bottomleft'}).addTo(this.map);
     this.map.attributionControl.setPrefix(false).addAttribution('Boundary © OpenStreetMap contributors (ODbL) · Paths: VIT Chennai Way Finder data');
     this.map.setView(campus.raw.centre, 16);
     this.map.setMaxBounds(L.latLngBounds(campus.boundary).pad(4)); // loose: the campus must be placeable above the sheet
-    for (const [name, z] of [['buffer', 330], ['network', 360], ['route', 420], ['ghost', 590]]) { this.map.createPane(name).style.zIndex = z; }
+    for (const [name, z] of [['land', 320], ['buffer', 330], ['network', 360], ['route', 420], ['ghost', 590]]) { this.map.createPane(name).style.zIndex = z; }
     this.map.on('click', e => this.onTap?.([e.latlng.lat, e.latlng.lng]));
     this.el = el;
 
@@ -34,7 +35,7 @@ export class MapView {
       ...b.rects.map(r => L.polygon(r, { pane: 'buffer', stroke: false, fillOpacity: 1, className: 'buf' })),
       ...b.circles.map(c => L.circle(c.center, { radius: c.radiusM, pane: 'buffer', stroke: false, fillOpacity: 1, className: 'buf' }))
     ]);
-    this.boundary = L.polygon(campus.boundary, { fill: false, weight: 1.6, dashArray: '6 6', className: 'boundary', interactive: false });
+    this.boundary = L.polygon(campus.boundary, { pane:'land', fill: false, weight: 1.6, dashArray: '6 6', className: 'boundary', interactive: false });
     this.network = L.layerGroup(campus.edges.map(e => L.polyline([campus.node(e.a).ll, campus.node(e.b).ll], { pane: 'network', weight: 2, className: 'net', interactive: false })));
     this.nodes = L.layerGroup([...campus.nodes.values()].map(n => L.circleMarker(n.ll, { pane: 'network', radius: 2.5, weight: 0, fillOpacity: .9, className: 'node', interactive: false })));
     this.pads = L.layerGroup(); this.padStatus = {}; this.padHandoff = {}; this.showPads = true;

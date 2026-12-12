@@ -230,3 +230,14 @@ export function polylineLengthM(frame, coords) {
   for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
   return L;
 }
+
+// Students often search for a block by its initials, even on a first visit.
+export function placeMatches(name, category, query) {
+  const normal = t => String(t ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const q = normal(query);
+  if (!q) return !query.trim();
+  const shorthand = name.replace(/academic block/i, 'AB').replace(/mahatma gandhi/i, 'MG')
+    .replace(/gymkhaana/i, 'Gymkhana').replace(/2nd gate/i, 'Second Gate')
+    .replace(/([A-F]) Block Hostel/i, 'Hostel $1');
+  return [name, category, shorthand].some(value => normal(value).includes(q));
+}

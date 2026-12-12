@@ -1,5 +1,5 @@
 // NAVI visitor guide: controller and screens.
-import { Campus } from './campus.js';
+import { Campus, placeMatches } from './campus.js';
 import { CONFIG, fmtDuration, fmtShort, fmtDist } from './config.js';
 import { fmtPercent, coverageOf, PAD_APPROVAL_TEXT } from './journey.js';
 import { installDrop } from './drop.js';
@@ -12,7 +12,7 @@ import { DemoProvider } from './providers/demo.js';
 import { LiveProvider, DisconnectedProvider } from './providers/live.js';
 import { $, $$, esc, icon, announce, settings, haptic, unlockAudio, chime, uid, ago } from './ui.js';
 
-export const APP_VERSION = '0.4.0';
+export const APP_VERSION = '0.5.0';
 let atlas;
 const appEl = $('#app'), sheet = $('#sheet'), overlay = $('#overlay'), hudEl = $('#hud'), bannersEl = $('#banners');
 let drop = null, campus, map, provider, wake, heading, device = null, offSim = null, clientFilter = null, refreshTimer = null;
@@ -75,7 +75,7 @@ function applyTheme() {
   const t = settings.get('theme', 'dark');
   const dark = t === 'dark' || (t === 'system' && !matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#08121c' : '#F5F7FA';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#151e1c' : '#F5F4EE';
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { applyTheme(); });
 function setBase(k) { settings.set('mapBase', k); map.setBase(k); }
@@ -227,7 +227,7 @@ function go(screen) {
   VIEWS[screen]?.enter?.();
   atlas(screen);
   const h = sheet.querySelector('h1,h2');
-  if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+  if (h && !sheet.querySelector('input:focus')) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
 }
 let renderQueued = false;
 function renderSoon() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; render(); }); }
@@ -288,39 +288,47 @@ function expandMap(expand) {
   else if (S.screen === 'directory') $('.directory-map')?.focus({preventScroll:true});
 }
 
+function startingPlaces() {
+  // Use only explicit favourites. No GPS coordinates or visit history are stored here.
+  const saved = [...S.favorites].reverse().map(id => campus.destination(id)).filter(d=>d && d.id!=='main-gate');
+  const extras = saved.length ? saved.slice(0,2) : [campus.destination('academic-block-1'),campus.destination('north-square')].filter(Boolean);
+  return `<div class="starts">
+    <button data-act="from-gate">${icon('gate')}<span>Main Gate</span><small>By the kiosk</small>${icon('next','chev')}</button>
+    ${extras.map(d=>`<button data-act="pick-place" data-id="place:${esc(d.id)}:0">${icon(saved.length ? 'star-fill' : d.category==='Academic' ? 'college' : 'place')}<span>${esc(d.name)}</span><small>${saved.length ? 'Saved' : d.id==='academic-block-1' ? 'AB1' : ''}</small>${icon('next','chev')}</button>`).join('')}
+  </div>`;
+}
+
 VIEWS.welcome = {
   enter: () => {
     fitCampus();
-    $('#map-key').innerHTML = icon('pin')+'Select your starting point on the map';
+    $('#map-key').textContent = 'Tap a place to start there.';
   },
   html: () => {
     const qr = S.qrPad && campus.pad(S.qrPad);
     return `<div class="sheet-body welcome-body">
-      <p class="eyebrow">VIT Chennai &nbsp; / &nbsp; Campus guide</p>
-      <h1>Where are you starting?</h1>
-      ${qr ? `<div class="card chamfer" style="margin:6px 0 16px"><p class="eyebrow">From the pad QR code</p><h3 style="margin:4px 0 6px">Starting at ${esc(qr.name)}</h3><p class="small muted">The QR code only suggests this pad. Correct it if you are somewhere else.</p><div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="use-qr">Start here</button><button class="btn" data-act="dismiss-qr">Change</button></div></div>` : ''}
+      <p class="campus-name">VIT Chennai</p>
+      <h1>Where are you <em>starting?</em></h1>
+      ${qr ? `<div class="card chamfer" style="margin:6px 0 16px"><p class="eyebrow">From the pad QR code</p><h3 style="margin:4px 0 6px">Starting at ${esc(qr.name)}</h3><p class="small muted">Is this where you are? You can choose a different starting point.</p><div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="use-qr">Start here</button><button class="btn" data-act="dismiss-qr">Change</button></div></div>` : ''}
 
       <div class="start-actions">
-        <button class="btn primary start-main" data-act="from-gate">${icon('flag')} Start at Main Gate ${icon('next','chev')}</button>
-        <button class="btn open-search" data-act="goto" data-to="place">${icon('search')} Find a building, gate or pad ${icon('next','chev')}</button>
-        <div class="btn-row">
-          <button class="btn" data-act="locate">${icon('locate')} My location</button>
-          <button class="btn" data-act="pin">${icon('pin')} Pin on map</button>
+        <button class="open-search" data-act="goto" data-to="place">${icon('search')} Search campus, e.g. AB1</button>
+        <div class="location-tools">
+          <button data-act="locate">${icon('locate')} Use my location</button>
+          <button data-act="pin">${icon('pin')} Drop a pin</button>
         </div>
       </div>
-      <p class="privacy-line">${icon('shield')} Your location stays private while you plan.</p>
+      ${startingPlaces()}
       <button class="drop-call" data-act="drop-open">
         <img alt="" width="1250" height="736" src="img/delivery.webp">
-        <span class="eyebrow">${drop?.busy() ? 'In progress' : 'Delivery demo'}</span>
-        <strong>NAVI Drop</strong>
-        <span class="drop-prompt">${drop?.busy() ? 'Track delivery' : 'Build a parcel'} ${icon('next')}</span>
+        <span class="drop-title">NAVI Drop</span>
+        <span class="drop-prompt">${drop?.busy() ? 'Track your order' : 'Try a campus delivery'} ${icon('arrow')}</span>
       </button>
       <div class="info-links">
         <button data-act="about">${icon('info')} About NAVI</button>
         <a href="operator.html" target="_blank" rel="noopener">Operator console <svg class="external" aria-hidden="true"><use href="#i-external"/></svg></a>
       </div>
       ${S.mode === 'live' && S.conn !== 'connected' ? '<span class="chip danger">No ground station</span>' : ''}
-      ${S.mode === 'demo' ? '<p class="demo-disclaimer">This demo simulates all flights on your device.</p>' : ''}
+
     </div>`;
   }
 };
@@ -329,7 +337,7 @@ VIEWS.locate = {
   html: () => {
     const L = S.locate, f = L.fix;
     let body;
-    if (L.status === 'requesting') body = `<div class="card"><div class="row">${icon('locate')}<div><b>Finding your location…</b><p class="small muted">Your browser may ask for permission. The position stays on this phone while you plan.</p></div></div></div>`;
+    if (L.status === 'requesting') body = `<div class="card"><div class="row">${icon('locate')}<div><b>Finding your location…</b><p class="small muted">Allow location access to find your starting point. Your location stays on this device while you plan.</p></div></div></div>`;
     else if (L.status === 'fix') {
       const age = (Date.now() - f.timestamp) / 1000, out = campus.outsideM([f.lat, f.lon]), poor = f.accuracyM > CONFIG.poorAccuracyM;
       body = `<div class="card"><p class="eyebrow">Measured position</p><dl class="kv" style="margin-top:8px"><dt>Accuracy</dt><dd>±${Math.round(f.accuracyM)} m</dd><dt>Measured</dt><dd data-k="fixAge">${esc(ago(age))}</dd><dt>On campus</dt><dd>${out === 0 ? 'Yes' : out <= CONFIG.fenceBufferM ? 'At the edge' : 'No'}</dd></dl></div>
@@ -355,11 +363,12 @@ VIEWS.locate = {
 
 VIEWS.place = {
   full: true, keepScroll: true,
+  enter: () => $('#place-q')?.focus({preventScroll:true}),
   html: () => {
     const q = S.placeQuery.trim().toLowerCase();
-    const items = campus.places().filter(p => !q || p.name.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q));
+    const items = campus.places().filter(p => placeMatches(p.name, p.sub, q));
     return `<div class="sheet-body"><div class="sheet-head">${backBtn('welcome')}<h2>Choose a place</h2></div>
-      <div class="search">${icon('search')}<input id="place-q" type="search" placeholder="Search buildings, gates and pads" value="${esc(S.placeQuery)}" autocomplete="off" aria-label="Search places"></div>
+      <div class="search">${icon('search')}<input id="place-q" type="search" placeholder="Try AB1, Main Gate or a hostel" value="${esc(S.placeQuery)}" autocomplete="off" aria-label="Search places"></div>
       <p class="count" aria-live="polite">${items.length} place${items.length === 1 ? '' : 's'}</p>
       ${items.length ? `<ul class="list">${items.map(p => `<li><button class="pick" data-act="pick-place" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></button></li>`).join('')}</ul>` : `<p class="empty">No places match “${esc(S.placeQuery)}”.</p>`}
     </div>`;
@@ -371,7 +380,7 @@ VIEWS.pin = {
   after: () => placeCrosshair(),
   enter: () => { map.fitTo(campus.boundary, [12, 12], { top: 0 }); },
   html: () => `<div class="grab"></div><div class="sheet-body"><div class="sheet-head">${backBtn('welcome')}<h2>Pin your start</h2></div>
-    <p class="lead" style="margin-top:0">Move the map so the pin sits where you are, or tap the map. You can also nudge it:</p>
+    <p class="lead" style="margin-top:0">Tap where you are or drag the map under the pin. Each button moves the pin 10 m.</p>
     <div class="row" style="justify-content:center;gap:6px" role="group" aria-label="Move the pin 10 metres">
       <button class="btn" data-act="nudge" data-dx="-10" data-dy="0" aria-label="West 10 metres">W</button>
       <button class="btn" data-act="nudge" data-dx="0" data-dy="10" aria-label="North 10 metres">N</button>
@@ -385,7 +394,7 @@ VIEWS.confirm = {
   html: () => {
     const d = S.draft, out = campus.outsideM(d.ll);
     return `<div class="grab"></div><div class="sheet-body"><div class="sheet-head">${backBtn(d.kind === 'pin' ? 'pin' : 'place')}<h2>Starting point</h2></div>
-      <div class="card"><p class="eyebrow">${d.kind === 'pin' ? 'Pinned point' : d.kind === 'pad' ? 'Launch pad' : 'Place'}</p><h3 style="margin:4px 0">${esc(d.label)}</h3><p class="small muted">Starting point selected. This is a planning point, not live location sharing.</p></div>
+      <div class="card"><p class="eyebrow">${d.kind === 'pin' ? 'Pinned point' : d.kind === 'pad' ? 'Launch pad' : 'Place'}</p><h3 style="margin:4px 0">${esc(d.label)}</h3><p class="small muted">We’ll plan your route from here. Your location stays private.</p></div>
       ${out > CONFIG.fenceBufferM ? `<div class="card" style="margin-top:10px;border-color:var(--caution)"><b>This point is outside the campus</b><p class="small muted" style="margin:4px 0 10px">NAVI only guides inside VIT Chennai.</p><button class="btn block" data-act="from-gate">Plan from Main Gate</button></div>` : ''}
     </div><div class="sheet-foot"><div class="btn-row"><button class="btn" data-act="goto" data-to="welcome">Change location</button><button class="btn primary" data-act="confirm-draft" ${out > CONFIG.fenceBufferM ? 'disabled' : ''}>Confirm starting point</button></div></div>`;
   }
@@ -394,30 +403,30 @@ VIEWS.confirm = {
 VIEWS.directory = {
   full: true, keepScroll: true,
   enter: () => {
-    $('#map-key').innerHTML = icon('flag')+'Select a destination to preview your route';
+    $('#map-key').textContent = 'Tap a place to see the route.';
     fitCampus();
   },
   html: () => {
     const q = S.query.trim().toLowerCase();
-    let list = campus.destinations.filter(d => (S.cat === 'all' || d.category === S.cat) && (!S.favOnly || S.favorites.has(d.id)) && (!q || d.name.toLowerCase().includes(q) || d.category.toLowerCase().includes(q)));
+    let list = campus.destinations.filter(d => (S.cat === 'all' || d.category === S.cat) && (!S.favOnly || S.favorites.has(d.id)) && placeMatches(d.name, d.category, q));
     const o = S.origin;
     if (S.nearest) list.sort((a,b) => campus.straightLineM(o.ll, a)-campus.straightLineM(o.ll, b));
     return `<div class="sheet-body"><div class="sheet-head">${backBtn('welcome', 'Change starting point')}<h2>Where to?</h2><button class="directory-map icon-btn" data-act="map-toggle" aria-label="Choose a destination on the map">${icon('layers')} Map</button></div>
-      <p class="small muted" style="margin:-6px 0 12px">From <b style="color:var(--text)">${esc(o.label)}</b> · <button class="btn ghost" style="min-height:44px;padding:0 8px" data-act="goto" data-to="welcome">change</button></p>
-      <div class="search">${icon('search')}<input id="dest-q" type="search" placeholder="Search 36 destinations" value="${esc(S.query)}" autocomplete="off" aria-label="Search destinations"></div>
+      <p class="small muted" style="margin:-6px 0 12px">From <b style="color:var(--text)">${esc(o.label)}</b> <button class="change-origin" data-act="goto" data-to="welcome">Change</button></p>
+      <div class="search">${icon('search')}<input id="dest-q" type="search" placeholder="Search campus, e.g. AB2" value="${esc(S.query)}" autocomplete="off" aria-label="Search destinations"></div>
       <div class="chips" role="group" aria-label="Filter by category" style="margin-top:10px">
         <button class="filter-chip" data-act="cat" data-cat="all" aria-pressed="${S.cat === 'all' && !S.favOnly}">All</button>
         <button class="filter-chip" data-act="fav-only" aria-pressed="${S.favOnly}">${icon('star-fill')} Saved</button>
         ${campus.categories.map(c => `<button class="filter-chip" data-act="cat" data-cat="${esc(c)}" aria-pressed="${S.cat === c}">${esc(c)}</button>`).join('')}
       </div>
-      <div class="between sort-row"><p class="count" aria-live="polite">${list.length} destination${list.length === 1 ? '' : 's'}</p>
+      <div class="between sort-row"><p class="count" aria-live="polite">${list.length} place${list.length === 1 ? '' : 's'} · straight-line distance</p>
         <button class="order-by" data-act="nearest" aria-pressed="${!!S.nearest}">${icon('compass')} Nearest first</button></div>
       ${list.length ? `<ul class="list">${list.map(d => {
         const m = campus.straightLineM(o.ll, d), fav = S.favorites.has(d.id);
-        return `<li><button class="pick" data-act="pick-dest" data-id="${esc(d.id)}"><b>${esc(d.name)}</b><small>${esc(d.category)} · about ${fmtDist(m)} away in a straight line</small></button>
+        return `<li><button class="pick destination" data-act="pick-dest" data-id="${esc(d.id)}"><b>${esc(d.name)}</b><small>${esc(d.category)}</small><span aria-label="${fmtDist(m)} in a straight line">${fmtDist(m)}</span></button>
           <button class="icon-btn fav" data-act="fav" data-id="${esc(d.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Remove' : 'Save'} ${esc(d.name)}">${icon(fav ? 'star-fill' : 'star')}</button></li>`;
       }).join('')}</ul>` : `<div class="empty"><p>No destinations match${q ? ` “${esc(S.query)}”` : ''}${S.cat !== 'all' ? ` in ${esc(S.cat)}` : ''}${S.favOnly ? ' among your saved places' : ''}.</p><button class="btn" style="margin-top:10px" data-act="clear-filters">Clear search and filters</button></div>`}
-      <p class="small muted" style="margin-top:12px">Distances here are straight-line hints. The walking route length appears in the preview.</p>
+
     </div>`;
   },
   after: () => $('#dest-q')?.addEventListener('input', e => { S.query = e.target.value; render(); })
@@ -431,14 +440,14 @@ function planChecks(p) {
     const worst = Math.max(...p.legs.map(l => campus.routeFenceCheck(l.coords).maxOutsideM));
     out.push(worst > CONFIG.fenceBufferM ? li('bad', 'alert', 'Part of a guided leg leaves the 40 m buffered boundary') : worst > 0 ? li('warn', 'alert', `A guided leg runs up to ${Math.round(worst)} m outside the hand-traced boundary (within the 40 m buffer)`) : li('ok', 'check', 'Guided legs stay inside the campus boundary'));
   }
-  out.push(li('warn', 'alert', 'Footpath/road classification is not in the data yet, so route inspection is pending. Follow footpaths, never the carriageway.'));
+  out.push(li('warn', 'alert', 'We’re still checking which routes share a road. Stay on footpaths and off the carriageway.'));
   if (p.pads?.length) {
     const proposed = p.pads.filter(x => x.approval !== 'approved').length;
     if (proposed) out.push(li('warn', 'info', `${proposed === p.pads.length ? 'All' : proposed} pad${proposed > 1 ? 's' : ''} on this route ${proposed > 1 ? 'are' : 'is'} proposed: placement pending inspection`));
     const st = x => ({ ready: S.mode === 'demo' ? 'ready (simulated)' : 'ready', busy: 'busy', unavailable: 'unavailable', unknown: 'readiness unknown' }[x.status] || x.status);
     for (const x of p.pads) out.push(li(x.status === 'ready' ? 'ok' : x.status === 'unknown' ? 'info' : 'bad', x.status === 'ready' ? 'check' : 'info', `${esc(x.name)}: ${esc(st(x))}`));
   }
-  out.push(li('info', 'phone', S.sharing.status === 'active' ? 'Location sharing is active' : 'Location is not shared yet; you will be asked first'));
+  out.push(li('info', 'phone', S.sharing.status === 'active' ? 'Location sharing is active' : 'We’ll ask before sharing your location.'));
   return out.join('');
 }
 
@@ -487,11 +496,15 @@ VIEWS.preview = {
       ${unavailable ? `<div class="card unavailable" role="alert"><h3>${esc(p.unavailableText || '95% drone-guided navigation is currently unavailable for this route.')}</h3>
         <ul class="checks" style="margin-top:8px">${p.reasons.map(r => `<li class="bad">${icon('alert')}<span>${esc(r.text)}</span></li>`).join('')}</ul>
         ${p.suggestions?.length ? `<p class="section-label">What would close the gap</p>${p.suggestions.map(x => `<p class="small">${icon('pin')} ${esc(x.text)}</p>`).join('')}` : ''}</div>` : ''}
+      ${p.startPad && !unavailable ? `<div class="walk-intro">
+        <p><b>${fmtDist(p.totalM)}</b> · About ${fmtShort(p.totalEtaS)} on foot${p.waitS ? ` + ${fmtShort(p.waitS)} for handoffs` : ''}</p>
+        <p>Meet NAVI at <b>${esc(p.startPad.name)}</b>${p.startPad.meet ? `<span>${esc(p.startPad.meet)}</span>` : ''}</p>
+        <p class="small muted">Stay outside the marked ${CONFIG.padClearanceM} m × ${CONFIG.padClearanceM} m area. ${p.startPad.approval === 'proposed' ? 'This proposed pad still needs inspection.' : esc(PAD_APPROVAL_TEXT[p.startPad.approval] || '')}</p>
+      </div>` : ''}
       ${p.legs?.length ? coverageCard(p, unavailable ? 'Best plan found (does not qualify)' : 'Planned drone-guided coverage') : ''}
       ${p.legs?.length ? `<p class="section-label">${unavailable ? 'Best plan found' : 'Your journey'}</p>${legend()}${itinerary(p)}
-        <div class="card" style="margin-top:6px"><div class="between"><span class="muted">Walking time</span><b class="mono">${fmtDuration(p.totalEtaS)}</b></div>${p.handoffs.length ? `<div class="between"><span class="muted">Waiting at handoffs</span><b class="mono">about ${fmtDuration(p.waitS)}</b></div>` : ''}<p class="small muted" style="margin-top:6px">Walking at 0.8 m/s plus a 15% allowance for pauses. Dispatch and handoff waits are estimates and are separate.</p></div>` : ''}
+        <div class="card" style="margin-top:6px"><div class="between"><span class="muted">Walking time</span><b class="mono">${fmtDuration(p.totalEtaS)}</b></div>${p.handoffs.length ? `<div class="between"><span class="muted">Waiting at handoffs</span><b class="mono">about ${fmtDuration(p.waitS)}</b></div>` : ''}<p class="small muted" style="margin-top:6px">We assume a walking pace of 0.8 m/s and allow 15% extra for pauses. Waiting for the drone or a handoff takes extra time.</p></div>` : ''}
       <div class="card" style="margin-top:10px"><div class="between"><span class="muted">Shortest walk without NAVI</span><b class="mono">${fmtDist(p.direct?.lengthM)} · ${fmtDuration(p.direct?.etaS)}</b></div></div>
-      ${p.startPad && !unavailable ? `<div class="card" style="margin-top:10px"><p class="eyebrow">Meeting point</p><p style="margin-top:4px"><b>${esc(p.startPad.name)}</b> — ${esc(p.startPad.meet || '')}. Stay outside the marked ${CONFIG.padClearanceM} m × ${CONFIG.padClearanceM} m area.</p><p class="small muted" style="margin-top:4px">${esc(PAD_APPROVAL_TEXT[p.startPad.approval] || '')}</p></div>` : ''}
       ${p.legs?.length && !unavailable ? `<p class="section-label">Pre-flight</p><div class="chips" style="flex-wrap:wrap">${preflightChips(p)}</div>` : ''}
       <p class="section-label">Checks</p>
       <ul class="checks">${planChecks(p)}</ul>
@@ -500,8 +513,8 @@ VIEWS.preview = {
     </div>
     <div class="sheet-foot">
       ${unavailable ? '' : !canRequest ? `<button class="btn block" disabled>Guide unavailable</button><p class="small muted" style="margin-top:6px">${esc(why)}</p>`
-        : settings.get('slide', false) ? `<button class="slide" id="slide" data-act="request" aria-label="Request Guide (slide, or press Enter)"><span class="fill"></span><span class="label">Slide to request guide</span><span class="thumb">${icon('next')}</span></button>`
-        : `<button class="btn primary block lg" id="request" data-act="request-tap" ${S.requesting ? 'disabled' : ''}>${icon(settings.get('rover', false) ? 'rover' : 'drone')} Request Guide</button>`}
+        : settings.get('slide', false) ? `<button class="slide" id="slide" data-act="request" aria-label="Request a guide (slide, or press Enter)"><span class="fill"></span><span class="label">Slide to request a guide</span><span class="thumb">${icon('next')}</span></button>`
+        : `<button class="btn primary block lg" id="request" data-act="request-tap" ${S.requesting ? 'disabled' : ''}>${icon(settings.get('rover', false) ? 'rover' : 'drone')} Request a guide</button>`}
       <button class="btn ${unavailable ? '' : 'ghost'} block" style="margin-top:6px" data-act="walk-only">Walking directions only${unavailable ? ' (not drone-guided)' : ''}</button>
     </div>`;
   },
@@ -521,7 +534,7 @@ VIEWS.walk = {
     return `<div class="grab"></div><div class="sheet-body"><div class="sheet-head">${backBtn('preview')}<h2>Walking directions</h2></div>
       <p class="chip" style="margin-bottom:10px">Not drone-guided</p>
       <div class="card"><div class="between"><span class="muted">${esc(p.origin.label)} → ${esc(p.destination.name)}</span><b class="mono">${fmtDist(p.direct.lengthM)}</b></div><div class="between"><span class="muted">Estimated time</span><b class="mono">${fmtDuration(p.direct.etaS)}</b></div></div>
-      <p class="note" style="margin-top:12px">You walk this on your own; NAVI does not guide it. The dashed line follows the campus path graph. Keep to footpaths; route inspection for footpath and road classification is still pending. No location is shared in this view.</p></div>`;
+      <p class="note" style="margin-top:12px">Follow the dashed line on the map. Stick to footpaths, as we’re still checking which paths share a road. Your location stays on this device in this view.</p></div>`;
   }
 };
 
@@ -733,7 +746,7 @@ const ACTIONS = {
   'dismiss-qr': () => { S.qrPad = null; render(); },
   locate: () => startLocate(),
   'confirm-fix': () => { const f = S.locate.fix; stopLocate(); setOrigin({ kind: 'measured', ll: [f.lat, f.lon], accuracyM: f.accuracyM, measuredAt: f.timestamp, label: `My location (±${Math.round(f.accuracyM)} m)` }); },
-  'from-gate': () => { stopLocate(); const g = campus.pad('gate'); setOrigin({ kind: 'pad', ll: g.ll, nodeId: g.node, label: 'Main Gate (Gate Pad)' }); },
+  'from-gate': () => { stopLocate(); const g = campus.pad('gate'); setOrigin({ kind: 'pad', ll: g.ll, nodeId: g.node, label: 'Main Gate' }); },
   'pick-place': b => { const p = campus.places().find(x => x.id === b.dataset.id); S.draft = { kind: p.kind, ll: p.ll, nodeId: p.nodeId, label: p.name }; map.setOrigin(S.draft); go('confirm'); map.panPointTo(p.ll, pinPixel()); },
   pin: () => { stopLocate(); map.setOrigin(null); go('pin'); },
   nudge: b => { const f = campus.frame, c = f.toXY(pinPoint()); map.panPointTo(f.toLL([c[0] + +b.dataset.dx, c[1] + +b.dataset.dy]), pinPixel()); announce('Pin moved 10 metres'); },
@@ -1181,11 +1194,11 @@ const OVERLAYS = {
     <p class="small muted" style="margin-top:10px">Version ${APP_VERSION} · campus data ${esc(campus.version)}</p>`,
   about: () => `${head('About NAVI')}
     <img class="about-img" src="img/design-model.webp" alt="Render of the NAVI F450 quadcopter design model" loading="lazy">
-    <p class="figcap">DESIGN MODEL · NOMINAL GEOMETRY · NOT A PHOTOGRAPH</p>
-    <p style="margin-top:12px">NAVI (Navigation Assistant for Visitor Interaction) is a student project at VIT Chennai across SMEC (mechanical), SENSE (electronics) and SCOPE (computer science). An autonomous quadcopter leads visitors along surveyed campus paths at their walking pace.</p>
+    <p class="figcap">Our F450 design in CAD</p>
+    <p style="margin-top:12px">We’re a team of mechanical, electronics and computer science students at VIT Chennai. We built NAVI to help visitors find their way from the gate to the right building. In this demo, a simulated drone follows the campus paths at your walking pace.</p>
     <p class="section-label">Planned hardware</p>
     <ul class="small" style="padding-left:18px;margin:0;color:var(--text2)"><li>F450 frame, 4 × A2212 1000KV motors, 4 × discrete 30A ESCs, 1045 propellers</li><li>SpeedyBee F405 V3 flight controller (FC only) running ArduPilot</li><li>NEO-M8N GPS with compass on a mast</li><li>FlySky FS-i6X radio with iA6B receiver for the safety operator</li><li>3S 3300 mAh LiPo (XT60); SiK 433 MHz telemetry or an ESP32 bridge</li><li>All route planning and pacing on the ground station; no onboard computer</li></ul>
-    <p class="note" style="margin-top:12px">Status: design and simulation. The hardware has not been assembled or flown; endurance, positioning and pad figures are planning estimates.</p>
+    <p class="note" style="margin-top:12px">We’re still testing the design in simulation. We haven’t flown the hardware yet, so flight times, positioning and pad locations are estimates.</p>
     <p class="small muted" style="margin-top:10px">Campus boundary © OpenStreetMap contributors (ODbL). Paths and entrances from the VIT Chennai Way Finder dataset. Fonts: Inter, Space Grotesk, JetBrains Mono (OFL). Map: Leaflet (BSD-2).</p>`,
   demo: () => {
     const pend = provider.pending?.(), pads = provider.padStatus?.() || {}, w = provider.walker, f = new Set(provider.faults?.() || []);

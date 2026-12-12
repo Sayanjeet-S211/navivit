@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#08121c">
+<meta name="theme-color" content="#151e1c">
 <meta name="color-scheme" content="dark">
 <title>NAVI · Operator console</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -34,7 +34,7 @@
 </defs></svg>
 <header class="topbar">
   <span class="brand"><svg class="brand-rotor" aria-hidden="true"><use href="#i-drone"/></svg><span class="word">NAVI</span></span>
-  <span class="app-name">Operator console</span>
+  <span class="app-name">VIT Chennai</span>
   <span class="mode-pill" id="op-pill" role="status">Connecting</span>
   <span class="spacer"></span>
   <a class="tab-link" href="./" target="_blank" rel="noopener">Visitor app <svg class="external" aria-hidden="true"><use href="#i-external"/></svg></a>
@@ -54,20 +54,14 @@
   </section>
   <div id="console" hidden>
     <div class="op-intro">
-      <div><p class="eyebrow">VIT Chennai &nbsp; / &nbsp; Operator console</p><h1>Flight operations</h1></div>
+      <h1>Operator <em>desk</em></h1>
       <div class="connection"><i></i><span id="connection" role="status">Connecting</span><span id="op-status"></span></div>
     </div>
-    <div class="op-summary campus-summary" id="campus-facts" aria-label="Campus and demo limits" hidden>
-      <div><svg class="ic"><use href="#i-pin"/></svg><span>Destinations</span><b id="site-count"></b></div>
-      <div><svg class="ic"><use href="#i-target"/></svg><span>Proposed pads</span><b id="site-pads"></b></div>
-      <div><svg class="ic"><use href="#i-link"/></svg><span>Demo range</span><b id="site-range"></b></div>
-      <div><svg class="ic"><use href="#i-drone"/></svg><span>Parcel limit</span><b id="site-weight"></b></div>
-    </div>
     <div class="op-summary live-summary" aria-label="Current requests and resources">
-      <a href="#activity" id="pending-link"><svg class="ic"><use href="#i-clock"/></svg><span>Awaiting approval</span><b id="pending-count">–</b></a>
-      <a href="#activity"><svg class="ic"><use href="#i-user"/></svg><span>Visitor sessions</span><b id="visitor-count">–</b></a>
-      <a href="#activity"><svg class="ic"><use href="#i-drone"/></svg><span>Active deliveries</span><b id="delivery-count">–</b></a>
-      <a href="#pad-directory"><svg class="ic"><use href="#i-pin"/></svg><span>Ready pads</span><b id="ready-count">–</b></a>
+      <a href="#activity" id="pending-link"><span>To review</span><b id="pending-count">–</b></a>
+      <a href="#activity"><span>Visitors</span><b id="visitor-count">–</b></a>
+      <a href="#activity"><span>Deliveries</span><b id="delivery-count">–</b></a>
+      <a href="#pad-directory"><span>Ready pads</span><b id="ready-count">–</b></a>
     </div>
     <div class="op-layout">
       <section class="op-card op-map" id="campus-view">
@@ -82,6 +76,7 @@
           <div id="op-map-selection" class="op-map-tag" hidden></div>
         </div>
         <div class="map-foot">
+          <p>Tap a diamond for pad details. Each number shows how many pads are grouped there.</p>
           <span>Ready</span><span>Busy</span><span>Unavailable</span><span>Unknown</span>
         </div>
       </section>
@@ -89,11 +84,19 @@
         <section id="activity" class="op-card">
           <div class="between activity-head"><h2>Requests</h2><span class="op-count" id="activity-count" hidden></span></div>
           <div id="demo-note" hidden>
-            <img src="img/delivery.webp" width="1250" height="736" alt="">
-            <h3>Connect the visitor app</h3>
-            <p>Open it in a second tab in this browser. Choose a route or place a NAVI Drop order to see it here.</p>
+            <h2>Try a delivery</h2>
+            <ol>
+              <li>Open the visitor app in a second tab. Keep both tabs open in this browser.</li>
+              <li>In the visitor tab, open <b>NAVI Drop</b> and set the pickup point to <b>Academic Block 1</b>.</li>
+              <li>Place your order, then come back here to follow the flight.</li>
+            </ol>
             <a class="btn primary" target="_blank" rel="noopener" href="./">Open visitor app <svg class="external" aria-hidden="true"><use href="#i-external"/></svg></a>
+            <p>To review the order yourself, turn off <b>Auto-approve</b> here before you place it.</p>
           </div>
+          <details id="campus-facts" hidden>
+            <summary>About the demo</summary>
+            <p>We mapped <span id="site-count"></span> destinations and <span id="site-pads"></span> possible launch sites at VIT Chennai. The flights are simulated. Each delivery can travel up to <span id="site-range"></span> along campus paths and weigh up to <span id="site-weight"></span>, including the box.</p>
+          </details>
           <p id="no-requests" class="op-empty" hidden></p>
           <div id="queue" hidden>
             <section id="drop-ops" hidden><h3 class="eyebrow">NAVI Drop</h3><div id="drop-body"></div></section>
@@ -116,9 +119,9 @@
     </div>
     <section id="pad-directory" class="op-card">
       <div class="directory-head">
-        <div><h2>Launch pads</h2><p class="muted small">Proposed sites await inspection. Handoffs require a crew.</p></div>
+        <div><h2>Launch pads</h2><p class="muted small">These sites still need inspection. A crew must be present for handoffs.</p></div>
         <div class="pad-tools">
-          <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="pad-search" type="search" placeholder="Search pads" autocomplete="off" aria-label="Search launch pads"></div>
+          <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="pad-search" type="search" placeholder="Find a pad, e.g. AB1" autocomplete="off" aria-label="Search launch pads"></div>
           <select class="op-input" id="pad-filter" aria-label="Filter launch pads">
             <option value="all">All pads</option><option value="ready">Ready</option><option value="busy">Busy</option>
             <option value="unavailable">Unavailable</option><option value="unknown">Unknown</option><option value="crew">No crew</option>
