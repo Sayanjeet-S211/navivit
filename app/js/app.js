@@ -75,7 +75,7 @@ function applyTheme() {
   const t = settings.get('theme', 'dark');
   const dark = t === 'dark' || (t === 'system' && !matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#151e1c' : '#F5F4EE';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#0a0a0a' : '#fafafa';
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { applyTheme(); });
 function setBase(k) { settings.set('mapBase', k); map.setBase(k); }
