@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { Campus, CampusError, validateCampus } from '../js/campus.js';
+import { Campus, CampusError, validateCampus, placeMatches } from '../js/campus.js';
 import { CONFIG, walkingEtaS, fmtDuration } from '../js/config.js';
 import { SampleFilter, Freshness } from '../js/filter.js';
 import { GroundStation } from '../js/sim/groundstation.js';
@@ -18,6 +18,19 @@ const campus = new Campus(RAW, CONFIG, PADS);
 const seeded = (seed = 7) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
 /* ---------------------------------------------------------------- 1. dataset */
+test('campus search recognises short names, categories and proposed pads', () => {
+  const find = q => campus.places().filter(p => placeMatches(p.name, p.sub, q));
+  for (const [query, name] of [['ab 1', 'Academic Block 1'], ['mg auditorium', 'Mahatma Gandhi Auditorium'],
+    ['hostel a', 'A Block Hostel'], ['gymkhana', 'GymKhaana'], ['second gate', '2nd Gate']]) {
+    assert.ok(find(query).some(p => p.name === name), query);
+  }
+  assert.ok(find('Academic').length >= 5);
+  assert.ok(campus.pads.some(p => placeMatches(p.name, p.kind, 'AB1') && p.name === 'Academic Block 1 pad'));
+  assert.equal(find('AB7').length, 0);
+  assert.equal(find('!').length, 0);
+  assert.equal(find('').length, campus.places().length);
+});
+
 test('imports all 36 destinations, 6 pads and the 260-node graph', () => {
   const v = validateCampus(RAW);
   assert.deepEqual(v.errors, []);

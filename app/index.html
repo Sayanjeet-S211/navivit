@@ -2,17 +2,20 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html{background:#0a0a0a}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NAVI · Visitor guide</title>
 <meta name="description" content="NAVI visitor guide for VIT Chennai: choose a destination, preview the route and follow the guide aircraft. Demo mode simulates the aircraft.">
-<meta name="theme-color" content="#090D16" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/interface.css">
+<link rel="stylesheet" href="css/mono.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -51,14 +54,20 @@
     <symbol id="i-bolt" viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M21 10.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 9l-2 3.5h4L11 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
     <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 20a7 7 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.6 9.7A1.5 1.5 0 0 0 5.7 21h12.6a1.5 1.5 0 0 0 1.3-2.3L14 9V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M7.5 15h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gate" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21h5m10 0h5M3 21V8h3v13m12 0V8h3v13M3 8V5h18v3H3M6 14c1-5 11-5 12 0"/></g></symbol>
+    <symbol id="i-college" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21h20M5 21V4h14v17M4 4h16M9 8h1m4 0h1m-6 4h1m4 0h1m-5 9v-5h4v5"/></g></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   </defs>
 </svg>
 
 <div id="app" class="app" data-screen="boot">
   <header class="topbar">
-    <a class="brand" href="./" aria-label="NAVI visitor guide, start over"><span class="mark" aria-hidden="true">N</span><span class="word">NAVI</span></a>
+    <a class="brand" href="./" aria-label="NAVI visitor guide, start over"><svg class="brand-rotor" aria-hidden="true"><use href="#i-drone"/></svg><span class="word">NAVI</span></a>
+    <span class="app-name">VIT Chennai</span>
     <span id="mode-pill" class="mode-pill" role="status"></span>
     <span class="spacer"></span>
+    <a class="tab-link op-link" href="operator.html" target="_blank" rel="noopener">Operator console <svg class="external" aria-hidden="true"><use href="#i-external"/></svg></a>
     <button id="btn-shield" class="icon-btn" type="button" aria-label="Supervision status" hidden><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></button>
     <button id="btn-demo" class="icon-btn" type="button" aria-label="Demo simulation controls" hidden><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg></button>
     <button id="btn-settings" class="icon-btn" type="button" aria-label="Settings"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></button>
@@ -66,13 +75,16 @@
 
   <main class="stage">
     <div id="map" class="map path-only" aria-label="Campus map. Use the zoom buttons or the lists to choose places."></div>
+    <div class="atlas-caption" aria-hidden="true"><span>N</span><svg viewBox="0 0 22 27"><path d="M11 1 21 26 11 19 1 26Z" fill="currentColor"/><path d="M11 1v18L1 26Z" fill="var(--map-bg)" stroke="currentColor" stroke-linejoin="round"/></svg></div>
+    <div class="atlas-key" id="map-key"></div>
+    <button class="map-toggle" id="map-toggle" data-act="map-toggle" aria-controls="sheet" aria-expanded="false" type="button"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>Expand map</span></button>
     <div id="crosshair" class="crosshair" hidden aria-hidden="true"><span></span></div>
     <div id="hud" class="hud" hidden></div>
     <div id="banners" class="banners"></div>
     <div class="map-ctrls" id="map-ctrls">
       <button class="icon-btn fab" type="button" data-act="zoom-in" aria-label="Zoom in"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
       <button class="icon-btn fab" type="button" data-act="zoom-out" aria-label="Zoom out"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
-      <button class="icon-btn fab" type="button" data-act="recenter" aria-label="Show the whole route"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></button>
+      <button class="icon-btn fab" type="button" data-act="recenter" aria-label="Fit map to view"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></button>
       <button class="icon-btn fab" type="button" data-act="layers" aria-label="Map layers"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></button>
     </div>
     <section id="sheet" class="sheet" aria-label="NAVI"></section>

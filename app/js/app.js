@@ -1,17 +1,19 @@
 // NAVI visitor guide: controller and screens.
-import { Campus } from './campus.js';
+import { Campus, placeMatches } from './campus.js';
 import { CONFIG, fmtDuration, fmtShort, fmtDist } from './config.js';
 import { fmtPercent, coverageOf, PAD_APPROVAL_TEXT } from './journey.js';
 import { installDrop } from './drop.js';
 import { haversine, bearing, cardinal } from './geo.js';
 import { SampleFilter, Freshness } from './filter.js';
+import { installAtlas } from './atlas.js';
 import { MapView } from './map.js';
 import { DeviceLocation, WakeLockManager, HeadingSensor } from './sensors.js';
 import { DemoProvider } from './providers/demo.js';
 import { LiveProvider, DisconnectedProvider } from './providers/live.js';
 import { $, $$, esc, icon, announce, settings, haptic, unlockAudio, chime, uid, ago } from './ui.js';
 
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '0.5.0';
+let atlas;
 const appEl = $('#app'), sheet = $('#sheet'), overlay = $('#overlay'), hudEl = $('#hud'), bannersEl = $('#banners');
 let drop = null, campus, map, provider, wake, heading, device = null, offSim = null, clientFilter = null, refreshTimer = null;
 const fresh = new Freshness();
@@ -27,7 +29,7 @@ const S = {
   sharing: { status: 'off', error: null, sent: 0, acked: 0, rejected: 0, lastReject: null, handedOver: false },
   visitor: null, mission: null, aircraft: null, source: 'visitor', link: 'up',
   commands: new Map(), events: [], arrival: { reached: false, landed: null },
-  showRaw: false, spark: [], wake: 'off', qrPad: null, layers: settings.get('layers', { network: false, nodes: false, buffer: true }),
+  showRaw: false, spark: [], wake: 'off', qrPad: null, layers: settings.get('layers', { network: false, nodes: false, buffer: false, pads: false }),
   feedback: null, banners: [], dismissed: new Set(), staleRequests: new Set(), closedSessions: new Set(), offTrack: []
 };
 
@@ -45,27 +47,35 @@ async function boot() {
     return;
   }
   map = new MapView($('#map'), campus, { onTap: onMapTap, onTileError: k => { pushEvent(`${k} tiles unavailable; showing path-only map`); map.setBase('path'); } }); // fallback for this visit only
-  map.setBase(settings.get('mapBase', 'satellite')); // satellite by default; 'mapBase' replaces the old 'mapStyle' key
+  map.setBase(settings.get('mapBase', 'path'));
+  atlas = installAtlas(map, place => {
+    if (S.screen === 'directory') selectDestination(place.id);
+    else if (S.screen === 'welcome' || S.screen === 'place') ACTIONS['pick-place']({dataset:{id:'place:'+place.id+':0'}});
+  });
   drop = installDrop({ VIEWS, ACTIONS, go, render, map, campus, settings, esc, icon, announce, haptic, chime, fmtDist, fmtDuration, getScreen: () => S.screen, autoApprove: () => provider?.gs ? provider.gs.autoApprove : true });
   map.setLayers(S.layers);
   wake = new WakeLockManager(s => { S.wake = s; });
   heading = new HeadingSensor(() => updateHud());
   const qp = new URLSearchParams(location.search).get('pad');
-  if (qp && campus.pad(qp)) S.qrPad = qp; // only a known pad id is accepted; nothing else is read from the URL
+  if (qp && campus.pad(qp)) S.qrPad = qp; // only a known pad id is accepted
   bindGlobal();
   await setMode(S.mode, { initial: true });
-  go('welcome');
+  go(location.hash === '#drop' ? 'drop' : 'welcome');
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
   refreshTimer = setInterval(refresh, 250);
-  window.addEventListener('resize', () => { map.invalidate(); if (S.screen === 'pin') placeCrosshair(); });
+  window.addEventListener('resize', () => { map.invalidate(); if (S.screen === 'pin') placeCrosshair();
+    if (S.screen === 'welcome') fitCampus();
+    if (matchMedia('(min-width:900px), (orientation:landscape) and (max-height:520px)').matches && appEl.classList.contains('show-map')) expandMap(false);
+  });
   window.addEventListener('online', () => { S.online = true; render(); });
   window.addEventListener('offline', () => { S.online = false; render(); });
 }
 
 function applyTheme() {
-  const t = settings.get('theme', 'system');
+  const t = settings.get('theme', 'dark');
   const dark = t === 'dark' || (t === 'system' && !matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#0a0a0a' : '#fafafa';
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { applyTheme(); });
 function setBase(k) { settings.set('mapBase', k); map.setBase(k); }
@@ -105,11 +115,14 @@ async function refreshPads() {
 
 function updatePill() {
   const p = $('#mode-pill');
-  if (S.mode === 'demo') { p.className = 'mode-pill demo'; p.textContent = 'Demo · no aircraft connected'; }
+  if (S.mode === 'demo') { p.className = 'mode-pill demo'; p.textContent = 'Simulation'; }
   else if (S.conn === 'connected') {
     const sim = provider.info.aircraftSource !== 'mavlink';
     p.className = 'mode-pill live'; p.textContent = sim ? 'Live · simulated aircraft' : 'Live · ground station';
   } else { p.className = 'mode-pill off'; p.textContent = 'Not connected'; }
+  for (const a of document.querySelectorAll('a[href^="operator.html"]')) {
+    a.href = 'operator.html' + (provider?.tabId ? '#visitor='+provider.tabId : '');
+  }
   $('#btn-demo').hidden = S.mode !== 'demo';
   $('#btn-shield').hidden = S.conn !== 'connected';
 }
@@ -200,11 +213,21 @@ function pushEvent(text) { S.events.push({ t: provider?.now() || Date.now(), tex
 function go(screen) {
   const prev = S.screen;
   S.screen = screen;
+  appEl.classList.remove('show-map');
+  sheet.inert = false;
+  $('#map-toggle').setAttribute('aria-expanded', 'false');
+  $('#map-toggle span').textContent = 'Expand map';
+  if (prev !== screen) { sheet.scrollTop = 0; const body = $('.sheet-body', sheet); if (body) body.scrollTop = 0; }
+  if (screen === 'welcome' || screen === 'directory') {
+    map.setPlan(null);
+    map.setOrigin(screen === 'directory' ? S.origin : null);
+  }
   if (drop?.isScreen(prev) && !drop.isScreen(screen)) drop.leave();
   render();
   VIEWS[screen]?.enter?.();
+  atlas(screen);
   const h = sheet.querySelector('h1,h2');
-  if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+  if (h && !sheet.querySelector('input:focus')) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
 }
 let renderQueued = false;
 function renderSoon() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; render(); }); }
@@ -216,9 +239,20 @@ function render() {
   sheet.classList.toggle('full', !!view.full);
   const keepScroll = sheet.querySelector('.sheet-body')?.scrollTop || 0;
   const focusId = document.activeElement?.id;
+  const focused = document.activeElement?.closest('button[data-act]');
+  const oldChips = sheet.querySelector('.chips')?.scrollLeft || 0;
   sheet.innerHTML = view.html();
   const body = sheet.querySelector('.sheet-body'); if (body && view.keepScroll) body.scrollTop = keepScroll;
   if (focusId && view.keepScroll) { const el = document.getElementById(focusId); if (el && el !== document.activeElement) { el.focus({ preventScroll: true }); if (el.setSelectionRange && el.value) el.setSelectionRange(el.value.length, el.value.length); } }
+  if (view.keepScroll) {
+    const chips = sheet.querySelector('.chips');
+    if (chips) chips.scrollLeft = oldChips;
+    if (focused && !focused.isConnected && !focusId) {
+      const match = Array.from(sheet.querySelectorAll('button[data-act]')).find(b =>
+        ['act','id','k','cat','to'].every(key=>b.dataset[key] === focused.dataset[key]));
+      if (match && !match.disabled) match.focus({preventScroll:true});
+    }
+  }
   view.after?.();
   updatePill();
   const hud = S.screen === 'guidance';
@@ -229,26 +263,72 @@ function render() {
 /* ======================================================================= views */
 const VIEWS = {};
 const backBtn = (to, label = 'Back') => `<button class="icon-btn" data-act="goto" data-to="${to}" aria-label="${esc(label)}">${icon('back')}</button>`;
-const demoNote = () => S.mode === 'demo' ? `<p class="note" style="margin-top:14px">Demo mode: the guide aircraft and its telemetry are simulated. No aircraft is connected and no flight commands leave this page.</p>` : '';
+
+function fitCampus() {
+  const wide = innerWidth >= 900;
+  map.fitTo(campus.boundary, wide ? [44, 54] : [16, 22], { top: wide ? 10 : 0 });
+}
+
+function fitScreen() {
+  if (drop?.isScreen(S.screen)) drop.fit();
+  else if (S.screen === 'walk' && S.plan) map.setWalkOnly(S.plan);
+  else if (S.plan && ['preview','dispatch','guidance'].includes(S.screen)) map.setPlan(S.plan);
+  else if (S.screen === 'pin') fitCampus();
+  else fitCampus();
+}
+
+function expandMap(expand) {
+  appEl.classList.toggle('show-map', expand);
+  sheet.inert = expand;
+  $('#map-toggle').setAttribute('aria-expanded',String(expand));
+  $('#map-toggle span').textContent = expand ? 'Show panel' : 'Expand map';
+  fitScreen();
+  atlas(S.screen);
+  if (expand) $('#map-toggle').focus({preventScroll:true});
+  else if (S.screen === 'directory') $('.directory-map')?.focus({preventScroll:true});
+}
+
+function startingPlaces() {
+  // Use only explicit favourites. No GPS coordinates or visit history are stored here.
+  const saved = [...S.favorites].reverse().map(id => campus.destination(id)).filter(d=>d && d.id!=='main-gate');
+  const extras = saved.length ? saved.slice(0,2) : [campus.destination('academic-block-1'),campus.destination('north-square')].filter(Boolean);
+  return `<div class="starts">
+    <button data-act="from-gate">${icon('gate')}<span>Main Gate</span><small>By the kiosk</small>${icon('next','chev')}</button>
+    ${extras.map(d=>`<button data-act="pick-place" data-id="place:${esc(d.id)}:0">${icon(saved.length ? 'star-fill' : d.category==='Academic' ? 'college' : 'place')}<span>${esc(d.name)}</span><small>${saved.length ? 'Saved' : d.id==='academic-block-1' ? 'AB1' : ''}</small>${icon('next','chev')}</button>`).join('')}
+  </div>`;
+}
 
 VIEWS.welcome = {
-  enter: () => { if (!S.origin) map.fitTo(campus.boundary, [8, 8], { top: 0 }); },
+  enter: () => {
+    fitCampus();
+    $('#map-key').textContent = 'Tap a place to start there.';
+  },
   html: () => {
     const qr = S.qrPad && campus.pad(S.qrPad);
-    return `<div class="grab"></div><div class="sheet-body">
-      ${qr ? `<div class="card chamfer" style="margin:6px 0 16px"><p class="eyebrow">From the pad QR code</p><h3 style="margin:4px 0 6px">Starting at ${esc(qr.name)}</h3><p class="small muted">The QR code only suggests this pad. Correct it if you are somewhere else.</p><div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="use-qr">Start here</button><button class="btn" data-act="dismiss-qr">Change</button></div></div>` : ''}
-      <p class="eyebrow">VIT Chennai visitor guide</p>
-      <h1>Where are you starting?</h1>
-      <p class="lead">Pick how to set your starting point. Nothing is shared until you ask NAVI to guide you.</p>
-      <div class="stack">
-        <button class="choice" data-act="locate">${icon('locate')}<span><b>Use my location</b><small>Find your position with this phone</small></span>${icon('next', 'chev')}</button>
-        <button class="choice" data-act="goto" data-to="place">${icon('place')}<span><b>Choose a place</b><small>A building, gate or launch pad</small></span>${icon('next', 'chev')}</button>
-        <button class="choice" data-act="pin">${icon('pin')}<span><b>Pin on the map</b><small>Move the map to where you are</small></span>${icon('next', 'chev')}</button>
+    return `<div class="sheet-body welcome-body">
+      <p class="campus-name">VIT Chennai</p>
+      <h1>Where are you <em>starting?</em></h1>
+      ${qr ? `<div class="card chamfer" style="margin:6px 0 16px"><p class="eyebrow">From the pad QR code</p><h3 style="margin:4px 0 6px">Starting at ${esc(qr.name)}</h3><p class="small muted">Is this where you are? You can choose a different starting point.</p><div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="use-qr">Start here</button><button class="btn" data-act="dismiss-qr">Change</button></div></div>` : ''}
+
+      <div class="start-actions">
+        <button class="open-search" data-act="goto" data-to="place">${icon('search')} Search campus, e.g. AB1</button>
+        <div class="location-tools">
+          <button data-act="locate">${icon('locate')} Use my location</button>
+          <button data-act="pin">${icon('pin')} Drop a pin</button>
+        </div>
       </div>
-      <p class="section-label" style="margin-top:18px">Or get something delivered</p>
-      <button class="choice drop-choice" data-act="drop-open">${icon('drone')}<span><b>NAVI Drop</b><small>Small items flown to a campus drop point${drop?.busy() ? ' · delivery in progress' : ''}</small></span>${icon('next', 'chev')}</button>
-      <div class="between" style="margin-top:16px"><button class="btn ghost" data-act="about">${icon('info')} About NAVI</button>${S.mode === 'live' && S.conn !== 'connected' ? `<span class="chip danger">${icon('link-off')} No ground station</span>` : ''}</div>
-      ${demoNote()}
+      ${startingPlaces()}
+      <button class="drop-call" data-act="drop-open">
+        <img alt="" width="1250" height="736" src="img/delivery.webp">
+        <span class="drop-title">NAVI Drop</span>
+        <span class="drop-prompt">${drop?.busy() ? 'Track your order' : 'Try a campus delivery'} ${icon('arrow')}</span>
+      </button>
+      <div class="info-links">
+        <button data-act="about">${icon('info')} About NAVI</button>
+        <a href="operator.html" target="_blank" rel="noopener">Operator console <svg class="external" aria-hidden="true"><use href="#i-external"/></svg></a>
+      </div>
+      ${S.mode === 'live' && S.conn !== 'connected' ? '<span class="chip danger">No ground station</span>' : ''}
+
     </div>`;
   }
 };
@@ -257,7 +337,7 @@ VIEWS.locate = {
   html: () => {
     const L = S.locate, f = L.fix;
     let body;
-    if (L.status === 'requesting') body = `<div class="card"><div class="row">${icon('locate')}<div><b>Finding your location…</b><p class="small muted">Your browser may ask for permission. The position stays on this phone while you plan.</p></div></div></div>`;
+    if (L.status === 'requesting') body = `<div class="card"><div class="row">${icon('locate')}<div><b>Finding your location…</b><p class="small muted">Allow location access to find your starting point. Your location stays on this device while you plan.</p></div></div></div>`;
     else if (L.status === 'fix') {
       const age = (Date.now() - f.timestamp) / 1000, out = campus.outsideM([f.lat, f.lon]), poor = f.accuracyM > CONFIG.poorAccuracyM;
       body = `<div class="card"><p class="eyebrow">Measured position</p><dl class="kv" style="margin-top:8px"><dt>Accuracy</dt><dd>±${Math.round(f.accuracyM)} m</dd><dt>Measured</dt><dd data-k="fixAge">${esc(ago(age))}</dd><dt>On campus</dt><dd>${out === 0 ? 'Yes' : out <= CONFIG.fenceBufferM ? 'At the edge' : 'No'}</dd></dl></div>
@@ -283,11 +363,12 @@ VIEWS.locate = {
 
 VIEWS.place = {
   full: true, keepScroll: true,
+  enter: () => $('#place-q')?.focus({preventScroll:true}),
   html: () => {
     const q = S.placeQuery.trim().toLowerCase();
-    const items = campus.places().filter(p => !q || p.name.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q));
+    const items = campus.places().filter(p => placeMatches(p.name, p.sub, q));
     return `<div class="sheet-body"><div class="sheet-head">${backBtn('welcome')}<h2>Choose a place</h2></div>
-      <div class="search">${icon('search')}<input id="place-q" type="search" placeholder="Search buildings, gates and pads" value="${esc(S.placeQuery)}" autocomplete="off" aria-label="Search places"></div>
+      <div class="search">${icon('search')}<input id="place-q" type="search" placeholder="Try AB1, Main Gate or a hostel" value="${esc(S.placeQuery)}" autocomplete="off" aria-label="Search places"></div>
       <p class="count" aria-live="polite">${items.length} place${items.length === 1 ? '' : 's'}</p>
       ${items.length ? `<ul class="list">${items.map(p => `<li><button class="pick" data-act="pick-place" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></button></li>`).join('')}</ul>` : `<p class="empty">No places match “${esc(S.placeQuery)}”.</p>`}
     </div>`;
@@ -299,7 +380,7 @@ VIEWS.pin = {
   after: () => placeCrosshair(),
   enter: () => { map.fitTo(campus.boundary, [12, 12], { top: 0 }); },
   html: () => `<div class="grab"></div><div class="sheet-body"><div class="sheet-head">${backBtn('welcome')}<h2>Pin your start</h2></div>
-    <p class="lead" style="margin-top:0">Move the map so the pin sits where you are, or tap the map. You can also nudge it:</p>
+    <p class="lead" style="margin-top:0">Tap where you are or drag the map under the pin. Each button moves the pin 10 m.</p>
     <div class="row" style="justify-content:center;gap:6px" role="group" aria-label="Move the pin 10 metres">
       <button class="btn" data-act="nudge" data-dx="-10" data-dy="0" aria-label="West 10 metres">W</button>
       <button class="btn" data-act="nudge" data-dx="0" data-dy="10" aria-label="North 10 metres">N</button>
@@ -313,7 +394,7 @@ VIEWS.confirm = {
   html: () => {
     const d = S.draft, out = campus.outsideM(d.ll);
     return `<div class="grab"></div><div class="sheet-body"><div class="sheet-head">${backBtn(d.kind === 'pin' ? 'pin' : 'place')}<h2>Starting point</h2></div>
-      <div class="card"><p class="eyebrow">${d.kind === 'pin' ? 'Pinned point' : d.kind === 'pad' ? 'Launch pad' : 'Place'}</p><h3 style="margin:4px 0">${esc(d.label)}</h3><p class="small muted">Starting point selected. This is a planning point, not live location sharing.</p></div>
+      <div class="card"><p class="eyebrow">${d.kind === 'pin' ? 'Pinned point' : d.kind === 'pad' ? 'Launch pad' : 'Place'}</p><h3 style="margin:4px 0">${esc(d.label)}</h3><p class="small muted">We’ll plan your route from here. Your location stays private.</p></div>
       ${out > CONFIG.fenceBufferM ? `<div class="card" style="margin-top:10px;border-color:var(--caution)"><b>This point is outside the campus</b><p class="small muted" style="margin:4px 0 10px">NAVI only guides inside VIT Chennai.</p><button class="btn block" data-act="from-gate">Plan from Main Gate</button></div>` : ''}
     </div><div class="sheet-foot"><div class="btn-row"><button class="btn" data-act="goto" data-to="welcome">Change location</button><button class="btn primary" data-act="confirm-draft" ${out > CONFIG.fenceBufferM ? 'disabled' : ''}>Confirm starting point</button></div></div>`;
   }
@@ -321,25 +402,31 @@ VIEWS.confirm = {
 
 VIEWS.directory = {
   full: true, keepScroll: true,
+  enter: () => {
+    $('#map-key').textContent = 'Tap a place to see the route.';
+    fitCampus();
+  },
   html: () => {
     const q = S.query.trim().toLowerCase();
-    let list = campus.destinations.filter(d => (S.cat === 'all' || d.category === S.cat) && (!S.favOnly || S.favorites.has(d.id)) && (!q || d.name.toLowerCase().includes(q) || d.category.toLowerCase().includes(q)));
+    let list = campus.destinations.filter(d => (S.cat === 'all' || d.category === S.cat) && (!S.favOnly || S.favorites.has(d.id)) && placeMatches(d.name, d.category, q));
     const o = S.origin;
-    return `<div class="sheet-body"><div class="sheet-head">${backBtn('welcome', 'Change starting point')}<h2>Where to?</h2></div>
-      <p class="small muted" style="margin:-6px 0 12px">From <b style="color:var(--text)">${esc(o.label)}</b> · <button class="btn ghost" style="min-height:44px;padding:0 8px" data-act="goto" data-to="welcome">change</button></p>
-      <div class="search">${icon('search')}<input id="dest-q" type="search" placeholder="Search 36 destinations" value="${esc(S.query)}" autocomplete="off" aria-label="Search destinations"></div>
+    if (S.nearest) list.sort((a,b) => campus.straightLineM(o.ll, a)-campus.straightLineM(o.ll, b));
+    return `<div class="sheet-body"><div class="sheet-head">${backBtn('welcome', 'Change starting point')}<h2>Where to?</h2><button class="directory-map icon-btn" data-act="map-toggle" aria-label="Choose a destination on the map">${icon('layers')} Map</button></div>
+      <p class="small muted" style="margin:-6px 0 12px">From <b style="color:var(--text)">${esc(o.label)}</b> <button class="change-origin" data-act="goto" data-to="welcome">Change</button></p>
+      <div class="search">${icon('search')}<input id="dest-q" type="search" placeholder="Search campus, e.g. AB2" value="${esc(S.query)}" autocomplete="off" aria-label="Search destinations"></div>
       <div class="chips" role="group" aria-label="Filter by category" style="margin-top:10px">
         <button class="filter-chip" data-act="cat" data-cat="all" aria-pressed="${S.cat === 'all' && !S.favOnly}">All</button>
         <button class="filter-chip" data-act="fav-only" aria-pressed="${S.favOnly}">${icon('star-fill')} Saved</button>
         ${campus.categories.map(c => `<button class="filter-chip" data-act="cat" data-cat="${esc(c)}" aria-pressed="${S.cat === c}">${esc(c)}</button>`).join('')}
       </div>
-      <p class="count" aria-live="polite">${list.length} destination${list.length === 1 ? '' : 's'}</p>
+      <div class="between sort-row"><p class="count" aria-live="polite">${list.length} place${list.length === 1 ? '' : 's'} · straight-line distance</p>
+        <button class="order-by" data-act="nearest" aria-pressed="${!!S.nearest}">${icon('compass')} Nearest first</button></div>
       ${list.length ? `<ul class="list">${list.map(d => {
         const m = campus.straightLineM(o.ll, d), fav = S.favorites.has(d.id);
-        return `<li><button class="pick" data-act="pick-dest" data-id="${esc(d.id)}"><b>${esc(d.name)}</b><small>${esc(d.category)} · about ${fmtDist(m)} away in a straight line</small></button>
+        return `<li><button class="pick destination" data-act="pick-dest" data-id="${esc(d.id)}"><b>${esc(d.name)}</b><small>${esc(d.category)}</small><span aria-label="${fmtDist(m)} in a straight line">${fmtDist(m)}</span></button>
           <button class="icon-btn fav" data-act="fav" data-id="${esc(d.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Remove' : 'Save'} ${esc(d.name)}">${icon(fav ? 'star-fill' : 'star')}</button></li>`;
       }).join('')}</ul>` : `<div class="empty"><p>No destinations match${q ? ` “${esc(S.query)}”` : ''}${S.cat !== 'all' ? ` in ${esc(S.cat)}` : ''}${S.favOnly ? ' among your saved places' : ''}.</p><button class="btn" style="margin-top:10px" data-act="clear-filters">Clear search and filters</button></div>`}
-      <p class="small muted" style="margin-top:12px">Distances here are straight-line hints. The walking route length appears in the preview.</p>
+
     </div>`;
   },
   after: () => $('#dest-q')?.addEventListener('input', e => { S.query = e.target.value; render(); })
@@ -353,14 +440,14 @@ function planChecks(p) {
     const worst = Math.max(...p.legs.map(l => campus.routeFenceCheck(l.coords).maxOutsideM));
     out.push(worst > CONFIG.fenceBufferM ? li('bad', 'alert', 'Part of a guided leg leaves the 40 m buffered boundary') : worst > 0 ? li('warn', 'alert', `A guided leg runs up to ${Math.round(worst)} m outside the hand-traced boundary (within the 40 m buffer)`) : li('ok', 'check', 'Guided legs stay inside the campus boundary'));
   }
-  out.push(li('warn', 'alert', 'Footpath/road classification is not in the data yet, so route inspection is pending. Follow footpaths, never the carriageway.'));
+  out.push(li('warn', 'alert', 'We’re still checking which routes share a road. Stay on footpaths and off the carriageway.'));
   if (p.pads?.length) {
     const proposed = p.pads.filter(x => x.approval !== 'approved').length;
     if (proposed) out.push(li('warn', 'info', `${proposed === p.pads.length ? 'All' : proposed} pad${proposed > 1 ? 's' : ''} on this route ${proposed > 1 ? 'are' : 'is'} proposed: placement pending inspection`));
     const st = x => ({ ready: S.mode === 'demo' ? 'ready (simulated)' : 'ready', busy: 'busy', unavailable: 'unavailable', unknown: 'readiness unknown' }[x.status] || x.status);
     for (const x of p.pads) out.push(li(x.status === 'ready' ? 'ok' : x.status === 'unknown' ? 'info' : 'bad', x.status === 'ready' ? 'check' : 'info', `${esc(x.name)}: ${esc(st(x))}`));
   }
-  out.push(li('info', 'phone', S.sharing.status === 'active' ? 'Location sharing is active' : 'Location is not shared yet; you will be asked first'));
+  out.push(li('info', 'phone', S.sharing.status === 'active' ? 'Location sharing is active' : 'We’ll ask before sharing your location.'));
   return out.join('');
 }
 
@@ -409,11 +496,15 @@ VIEWS.preview = {
       ${unavailable ? `<div class="card unavailable" role="alert"><h3>${esc(p.unavailableText || '95% drone-guided navigation is currently unavailable for this route.')}</h3>
         <ul class="checks" style="margin-top:8px">${p.reasons.map(r => `<li class="bad">${icon('alert')}<span>${esc(r.text)}</span></li>`).join('')}</ul>
         ${p.suggestions?.length ? `<p class="section-label">What would close the gap</p>${p.suggestions.map(x => `<p class="small">${icon('pin')} ${esc(x.text)}</p>`).join('')}` : ''}</div>` : ''}
+      ${p.startPad && !unavailable ? `<div class="walk-intro">
+        <p><b>${fmtDist(p.totalM)}</b> · About ${fmtShort(p.totalEtaS)} on foot${p.waitS ? ` + ${fmtShort(p.waitS)} for handoffs` : ''}</p>
+        <p>Meet NAVI at <b>${esc(p.startPad.name)}</b>${p.startPad.meet ? `<span>${esc(p.startPad.meet)}</span>` : ''}</p>
+        <p class="small muted">Stay outside the marked ${CONFIG.padClearanceM} m × ${CONFIG.padClearanceM} m area. ${p.startPad.approval === 'proposed' ? 'This proposed pad still needs inspection.' : esc(PAD_APPROVAL_TEXT[p.startPad.approval] || '')}</p>
+      </div>` : ''}
       ${p.legs?.length ? coverageCard(p, unavailable ? 'Best plan found (does not qualify)' : 'Planned drone-guided coverage') : ''}
       ${p.legs?.length ? `<p class="section-label">${unavailable ? 'Best plan found' : 'Your journey'}</p>${legend()}${itinerary(p)}
-        <div class="card" style="margin-top:6px"><div class="between"><span class="muted">Walking time</span><b class="mono">${fmtDuration(p.totalEtaS)}</b></div>${p.handoffs.length ? `<div class="between"><span class="muted">Waiting at handoffs</span><b class="mono">about ${fmtDuration(p.waitS)}</b></div>` : ''}<p class="small muted" style="margin-top:6px">Walking at 0.8 m/s plus a 15% allowance for pauses. Dispatch and handoff waits are estimates and are separate.</p></div>` : ''}
+        <div class="card" style="margin-top:6px"><div class="between"><span class="muted">Walking time</span><b class="mono">${fmtDuration(p.totalEtaS)}</b></div>${p.handoffs.length ? `<div class="between"><span class="muted">Waiting at handoffs</span><b class="mono">about ${fmtDuration(p.waitS)}</b></div>` : ''}<p class="small muted" style="margin-top:6px">We assume a walking pace of 0.8 m/s and allow 15% extra for pauses. Waiting for the drone or a handoff takes extra time.</p></div>` : ''}
       <div class="card" style="margin-top:10px"><div class="between"><span class="muted">Shortest walk without NAVI</span><b class="mono">${fmtDist(p.direct?.lengthM)} · ${fmtDuration(p.direct?.etaS)}</b></div></div>
-      ${p.startPad && !unavailable ? `<div class="card" style="margin-top:10px"><p class="eyebrow">Meeting point</p><p style="margin-top:4px"><b>${esc(p.startPad.name)}</b> — ${esc(p.startPad.meet || '')}. Stay outside the marked ${CONFIG.padClearanceM} m × ${CONFIG.padClearanceM} m area.</p><p class="small muted" style="margin-top:4px">${esc(PAD_APPROVAL_TEXT[p.startPad.approval] || '')}</p></div>` : ''}
       ${p.legs?.length && !unavailable ? `<p class="section-label">Pre-flight</p><div class="chips" style="flex-wrap:wrap">${preflightChips(p)}</div>` : ''}
       <p class="section-label">Checks</p>
       <ul class="checks">${planChecks(p)}</ul>
@@ -422,8 +513,8 @@ VIEWS.preview = {
     </div>
     <div class="sheet-foot">
       ${unavailable ? '' : !canRequest ? `<button class="btn block" disabled>Guide unavailable</button><p class="small muted" style="margin-top:6px">${esc(why)}</p>`
-        : settings.get('slide', false) ? `<button class="slide" id="slide" data-act="request" aria-label="Request Guide (slide, or press Enter)"><span class="fill"></span><span class="label">Slide to request guide</span><span class="thumb">${icon('next')}</span></button>`
-        : `<button class="btn primary block lg" id="request" data-act="request-tap" ${S.requesting ? 'disabled' : ''}>${icon(settings.get('rover', false) ? 'rover' : 'drone')} Request Guide</button>`}
+        : settings.get('slide', false) ? `<button class="slide" id="slide" data-act="request" aria-label="Request a guide (slide, or press Enter)"><span class="fill"></span><span class="label">Slide to request a guide</span><span class="thumb">${icon('next')}</span></button>`
+        : `<button class="btn primary block lg" id="request" data-act="request-tap" ${S.requesting ? 'disabled' : ''}>${icon(settings.get('rover', false) ? 'rover' : 'drone')} Request a guide</button>`}
       <button class="btn ${unavailable ? '' : 'ghost'} block" style="margin-top:6px" data-act="walk-only">Walking directions only${unavailable ? ' (not drone-guided)' : ''}</button>
     </div>`;
   },
@@ -443,7 +534,7 @@ VIEWS.walk = {
     return `<div class="grab"></div><div class="sheet-body"><div class="sheet-head">${backBtn('preview')}<h2>Walking directions</h2></div>
       <p class="chip" style="margin-bottom:10px">Not drone-guided</p>
       <div class="card"><div class="between"><span class="muted">${esc(p.origin.label)} → ${esc(p.destination.name)}</span><b class="mono">${fmtDist(p.direct.lengthM)}</b></div><div class="between"><span class="muted">Estimated time</span><b class="mono">${fmtDuration(p.direct.etaS)}</b></div></div>
-      <p class="note" style="margin-top:12px">You walk this on your own; NAVI does not guide it. The dashed line follows the campus path graph. Keep to footpaths; route inspection for footpath and road classification is still pending. No location is shared in this view.</p></div>`;
+      <p class="note" style="margin-top:12px">Follow the dashed line on the map. Stick to footpaths, as we’re still checking which paths share a road. Your location stays on this device in this view.</p></div>`;
   }
 };
 
@@ -508,6 +599,15 @@ function statusInfo() {
   if (pend('pause')) { title = 'Pause requested…'; sub = 'Waiting for NAVI to confirm'; }
   if (pend('resume')) { title = 'Resume requested…'; sub = 'Waiting for NAVI to confirm'; }
   if (pend('end')) { title = 'Ending guidance…'; sub = 'NAVI is returning to its pad'; }
+  // A local stale-position timer can fire before the next station report.
+  // Show the interruption immediately, and only claim a hold once confirmed.
+  const positionAge = fresh.ageS('valid', provider.now());
+  if (m?.status === 'leading' && S.sharing.status !== 'off' && !S.sharing.handedOver &&
+      Number.isFinite(positionAge) && positionAge > CONFIG.staleWarnS && !pend('end')) {
+    title = 'Position update overdue';
+    sub = 'Waiting for the ground station to confirm its status.';
+    tone = 'caution';
+  }
   const gAge = fresh.ageS('ground', provider.now());
   if (m && !['landed', 'ended'].includes(m.status) && (S.link === 'down' || gAge > 8)) { title = 'Guidance interrupted. Wait for the operator.'; sub = `Connection to the ground station lost (last status ${ago(gAge)}). Stay clear of NAVI.`; tone = 'danger'; }
   else if (m && ['leading', 'waiting'].includes(m.status) && S.aircraft && fresh.ageS('aircraft', provider.now()) > 5) { title = 'Guidance interrupted. Wait for the operator.'; sub = 'NAVI’s position is not updating. Stay clear of it.'; tone = 'danger'; }
@@ -629,7 +729,7 @@ function bindGlobal() {
     const b = e.target.closest('[data-act]');
     if (b && !b.disabled && ACTIONS[b.dataset.act]) ACTIONS[b.dataset.act](b, e);
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !overlay.hidden) closeOverlay(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !overlay.hidden) closeOverlay(); else if (e.key === 'Escape' && appEl.classList.contains('show-map')) expandMap(false); });
   $('#btn-settings').addEventListener('click', () => openOverlay('settings'));
   $('#btn-demo').addEventListener('click', () => openOverlay('demo'));
   $('#btn-shield').addEventListener('click', () => openOverlay('shield'));
@@ -639,18 +739,20 @@ const ACTIONS = {
   goto: b => { if (b.dataset.to === 'welcome') stopLocate(); if (b.dataset.to === 'preview' && S.plan) map.setPlan(S.plan); go(b.dataset.to); },
   about: () => openOverlay('about'),
   'zoom-in': () => map.map.zoomIn(), 'zoom-out': () => map.map.zoomOut(),
-  recenter: () => { if (S.plan) map.setPlan(S.plan); else map.fitTo(campus.boundary); },
+  recenter: fitScreen,
+  'map-toggle': () => expandMap(!appEl.classList.contains('show-map')),
   layers: () => openOverlay('layers'),
   'use-qr': () => { const p = campus.pad(S.qrPad); setOrigin({ kind: 'pad', ll: p.ll, nodeId: p.node, label: p.name }); },
   'dismiss-qr': () => { S.qrPad = null; render(); },
   locate: () => startLocate(),
   'confirm-fix': () => { const f = S.locate.fix; stopLocate(); setOrigin({ kind: 'measured', ll: [f.lat, f.lon], accuracyM: f.accuracyM, measuredAt: f.timestamp, label: `My location (±${Math.round(f.accuracyM)} m)` }); },
-  'from-gate': () => { stopLocate(); const g = campus.pad('gate'); setOrigin({ kind: 'pad', ll: g.ll, nodeId: g.node, label: 'Main Gate (Gate Pad)' }); },
-  'pick-place': b => { const p = campus.places().find(x => x.id === b.dataset.id); S.draft = { kind: p.kind, ll: p.ll, nodeId: p.nodeId, label: p.name }; map.setOrigin(S.draft); map.panTo(p.ll); go('confirm'); },
+  'from-gate': () => { stopLocate(); const g = campus.pad('gate'); setOrigin({ kind: 'pad', ll: g.ll, nodeId: g.node, label: 'Main Gate' }); },
+  'pick-place': b => { const p = campus.places().find(x => x.id === b.dataset.id); S.draft = { kind: p.kind, ll: p.ll, nodeId: p.nodeId, label: p.name }; map.setOrigin(S.draft); go('confirm'); map.panPointTo(p.ll, pinPixel()); },
   pin: () => { stopLocate(); map.setOrigin(null); go('pin'); },
   nudge: b => { const f = campus.frame, c = f.toXY(pinPoint()); map.panPointTo(f.toLL([c[0] + +b.dataset.dx, c[1] + +b.dataset.dy]), pinPixel()); announce('Pin moved 10 metres'); },
-  'pin-here': () => { S.draft = { kind: 'pin', ll: pinPoint(), label: 'Pinned point' }; map.setOrigin(S.draft); go('confirm'); },
+  'pin-here': () => { S.draft = { kind: 'pin', ll: pinPoint(), label: 'Pinned point' }; map.setOrigin(S.draft); go('confirm'); map.panPointTo(S.draft.ll, pinPixel()); },
   'confirm-draft': () => setOrigin(S.draft),
+  nearest: () => { S.nearest = !S.nearest; render(); $('.sheet-body',sheet).scrollTop=0; },
   cat: b => { S.cat = b.dataset.cat; S.favOnly = false; render(); },
   'fav-only': () => { S.favOnly = !S.favOnly; render(); },
   'clear-filters': () => { S.query = ''; S.cat = 'all'; S.favOnly = false; render(); },
@@ -985,7 +1087,10 @@ function computeBanners() {
   const staleS = fresh.ageS('valid', now);
   if (inSession && S.sharing.status !== 'off' && Number.isFinite(staleS) && staleS > CONFIG.staleWarnS && !S.sharing.handedOver) {
     if (m.status === 'paused') add('stale', 'info', 'clock', `No position from your phone for ${Math.round(staleS)} s`, 'NAVI is paused and waiting. Keep this page open so it can find you when you resume.');
-    else add('stale', 'critical', 'clock', `No position from your phone for ${Math.round(staleS)} s`, 'NAVI is holding position and will return to its pad if updates do not resume. Keep this page open and the screen on.');
+    else add('stale', 'critical', 'clock', `No position from your phone for ${Math.round(staleS)} s`,
+      m.status === 'waiting' && S.link !== 'down' && fresh.ageS('ground',now) <= 8
+        ? 'NAVI is holding position. Keep this page open and the screen on.'
+        : 'Stay where you are and check the guidance status. Keep this page open and the screen on.');
   } else if (inSession && S.sharing.status === 'waiting' && S.sharing.sent > 4 && !S.sharing.acked) add('unack', 'caution', 'phone', 'Waiting for the ground station to confirm your position', 'Sharing becomes active once a position is confirmed.');
   if (S.screen === 'guidance' && S.visitor?.quality === 'poor') add('acc', 'caution', 'locate', `Your position is approximate (±${Math.round(S.visitor.accuracyM)} m)`, 'Move into the open if you can. NAVI holds when positions disagree.');
   if (S.screen === 'guidance' && S.visitor?.matched?.offRoute && flying) add('offroute', 'caution', 'walk', 'You seem to be off the route', 'Walk back to the path NAVI is following. It waits for you.');
@@ -1058,12 +1163,12 @@ const OVERLAYS = {
   shield: () => `${head('Supervised autonomy')}<p class="lead">${S.mode === 'demo' ? 'Demo: this describes how real trials will run.' : 'This ground station runs supervised trials.'}</p><ul class="checks"><li class="ok">${icon('shield')}<span>The aircraft flies the route itself.</span></li><li class="ok">${icon('user')}<span>A safety observer is nearby with an independent FS-i6X radio link.</span></li><li class="info">${icon('info')}<span>Unattended kiosk operation comes only after many supervised flights and written campus permission.</span></li></ul><button class="btn block" style="margin-top:14px" data-act="close">OK</button>`,
   layers: () => `${head('Map')}
     <p class="section-label">Base map</p>
-    <div class="seg" role="group" aria-label="Base map">${[['path', 'Paths only'], ['satellite', 'Satellite'], ['streets', 'Streets']].map(([k, l]) => `<button data-act="base" data-k="${k}" aria-pressed="${map.baseKey === k}">${l}</button>`).join('')}</div>
-    <p class="small muted" style="margin-top:6px">Satellite (© Esri, the default) and street (© OpenStreetMap) tiles load from the internet and are not stored for offline use; without a connection the map falls back to paths only.</p>
+    <div class="seg" role="group" aria-label="Base map">${[['path', 'Campus'], ['satellite', 'Satellite'], ['streets', 'Streets']].map(([k, l]) => `<button data-act="base" data-k="${k}" aria-pressed="${map.baseKey === k}">${l}</button>`).join('')}</div>
+    <p class="small muted" style="margin-top:6px">The campus map works offline. Satellite (© Esri) and street (© OpenStreetMap) views need an internet connection.</p>
     <p class="section-label">Layers</p>
     ${sw('layer', S.layers.pads !== false, `Pads (${campus.pads.length}, proposed sites)`, 'data-k="pads"')}
     ${sw('layer', S.layers.buffer, '40 m buffered boundary', 'data-k="buffer"')}
-    ${sw('layer', S.layers.network, `Path network (${campus.stats.segments} segments)`, 'data-k="network"')}
+    ${map.baseKey === 'path' ? '' : sw('layer', S.layers.network, `Path network (${campus.stats.segments} segments)`, 'data-k="network"')}
     ${sw('layer', S.layers.nodes, `Graph nodes (${campus.stats.nodes})`, 'data-k="nodes"')}
     <details style="margin-top:10px"><summary class="small">List of pads (${campus.pads.length})</summary>
       <p class="small muted" style="margin:6px 0">Every pad is a proposed site: placement pending inspection. Diamonds on the map; a number in a circle groups nearby pads (tap to zoom).</p>
@@ -1074,7 +1179,7 @@ const OVERLAYS = {
     <div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-k="demo" aria-pressed="${S.mode === 'demo'}">Demo</button><button data-act="mode" data-k="live" aria-pressed="${S.mode === 'live'}">Live ground station</button></div>
     <p class="small muted" style="margin-top:6px">Live mode connects only to a NAVI ground station serving this page. Switching ends the current session.</p>
     <p class="section-label">Display</p>
-    <div class="seg" role="group" aria-label="Theme">${[['system', 'System'], ['dark', 'Dark'], ['light', 'Daylight']].map(([k, l]) => `<button data-act="theme" data-k="${k}" aria-pressed="${settings.get('theme', 'system') === k}">${l}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="Theme">${[['system', 'System'], ['dark', 'Dark'], ['light', 'Daylight']].map(([k, l]) => `<button data-act="theme" data-k="${k}" aria-pressed="${settings.get('theme', 'dark') === k}">${l}</button>`).join('')}</div>
     ${sw('set', settings.get('sound', true), 'Arrival chime', 'data-k="sound"')}
     ${sw('set', settings.get('haptics', true), 'Vibration', 'data-k="haptics"')}
     ${sw('set', settings.get('slide', false), 'Slide to confirm guide requests', 'data-k="slide"')}
@@ -1089,11 +1194,11 @@ const OVERLAYS = {
     <p class="small muted" style="margin-top:10px">Version ${APP_VERSION} · campus data ${esc(campus.version)}</p>`,
   about: () => `${head('About NAVI')}
     <img class="about-img" src="img/design-model.webp" alt="Render of the NAVI F450 quadcopter design model" loading="lazy">
-    <p class="figcap">DESIGN MODEL · NOMINAL GEOMETRY · NOT A PHOTOGRAPH</p>
-    <p style="margin-top:12px">NAVI (Navigation Assistant for Visitor Interaction) is a student project at VIT Chennai across SMEC (mechanical), SENSE (electronics) and SCOPE (computer science). An autonomous quadcopter leads visitors along surveyed campus paths at their walking pace.</p>
+    <p class="figcap">Our F450 design in CAD</p>
+    <p style="margin-top:12px">We’re a team of mechanical, electronics and computer science students at VIT Chennai. We built NAVI to help visitors find their way from the gate to the right building. In this demo, a simulated drone follows the campus paths at your walking pace.</p>
     <p class="section-label">Planned hardware</p>
     <ul class="small" style="padding-left:18px;margin:0;color:var(--text2)"><li>F450 frame, 4 × A2212 1000KV motors, 4 × discrete 30A ESCs, 1045 propellers</li><li>SpeedyBee F405 V3 flight controller (FC only) running ArduPilot</li><li>NEO-M8N GPS with compass on a mast</li><li>FlySky FS-i6X radio with iA6B receiver for the safety operator</li><li>3S 3300 mAh LiPo (XT60); SiK 433 MHz telemetry or an ESP32 bridge</li><li>All route planning and pacing on the ground station; no onboard computer</li></ul>
-    <p class="note" style="margin-top:12px">Status: design and simulation. The hardware has not been assembled or flown; endurance, positioning and pad figures are planning estimates.</p>
+    <p class="note" style="margin-top:12px">We’re still testing the design in simulation. We haven’t flown the hardware yet, so flight times, positioning and pad locations are estimates.</p>
     <p class="small muted" style="margin-top:10px">Campus boundary © OpenStreetMap contributors (ODbL). Paths and entrances from the VIT Chennai Way Finder dataset. Fonts: Inter, Space Grotesk, JetBrains Mono (OFL). Map: Leaflet (BSD-2).</p>`,
   demo: () => {
     const pend = provider.pending?.(), pads = provider.padStatus?.() || {}, w = provider.walker, f = new Set(provider.faults?.() || []);
@@ -1121,8 +1226,8 @@ const OVERLAYS = {
   }
 };
 Object.assign(ACTIONS, {
-  base: b => { setBase(b.dataset.k); openOverlay('layers'); },
-  layer: b => { S.layers[b.dataset.k] = b.dataset.k === 'pads' ? S.layers.pads === false : !S.layers[b.dataset.k]; settings.set('layers', S.layers); map.setLayers(S.layers); openOverlay('layers'); },
+  base: b => { setBase(b.dataset.k); atlas(S.screen); openOverlay('layers'); },
+  layer: b => { S.layers[b.dataset.k] = b.dataset.k === 'pads' ? S.layers.pads === false : !S.layers[b.dataset.k]; settings.set('layers', S.layers); map.setLayers(S.layers); atlas(S.screen); openOverlay('layers'); },
   mode: async b => { if (b.dataset.k === S.mode) return; closeOverlay(); await setMode(b.dataset.k); },
   theme: b => { settings.set('theme', b.dataset.k); applyTheme(); openOverlay('settings'); },
   set: b => { const k = b.dataset.k; settings.set(k, !settings.get(k, k === 'sound' || k === 'haptics')); if (k === 'sound') unlockAudio(); openOverlay('settings'); render(); },

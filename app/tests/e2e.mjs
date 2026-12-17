@@ -26,7 +26,7 @@ const newPage = async (opts = {}, init = {}) => {
 const state = page => page.evaluate(() => ({ screen: document.getElementById('app').dataset.screen, status: document.querySelector('.status-card b')?.textContent || '', leg: document.querySelector('[data-k=legChip]')?.textContent || '', h: document.querySelector('.sheet h1,.sheet h2')?.textContent || '', banners: [...document.querySelectorAll('.banner b')].map(b => b.textContent), pill: document.getElementById('mode-pill').textContent }));
 const waitFor = async (page, pred, ms = 120000) => { const t = Date.now(); for (;;) { const s = await state(page); if (pred(s)) return s; if (Date.now() - t > ms) throw new Error('timeout; last ' + JSON.stringify(s)); await page.waitForTimeout(250); } };
 const toPreview = async (page, from, to) => {
-  await page.click('text=Choose a place'); await page.fill('#place-q', from); await page.click('.pick >> nth=0'); await page.click('text=Confirm starting point');
+  await page.click('[data-act="goto"][data-to="place"]'); await page.fill('#place-q', from); await page.click('.pick >> nth=0'); await page.click('text=Confirm starting point');
   await page.fill('#dest-q', to); await page.click('.pick >> nth=0'); await page.waitForSelector('.sheet-foot .btn');
 };
 const demoToggle = async (page, sel) => { await page.click('#btn-demo'); await page.click(sel); await page.click('.dialog [data-act=close]'); };
@@ -35,7 +35,7 @@ try {
   /* 1. demo journey */
   {
     const { ctx, page } = await newPage();
-    check('demo label is persistent', /Demo · no aircraft connected/i.test((await state(page)).pill));
+    check('demo label is persistent', /^Simulation$/i.test((await state(page)).pill) && await page.isVisible('#mode-pill.demo'));
     await toPreview(page, 'gate pad', 'gazebo');
     const txt = await page.textContent('.sheet');
     check('preview shows planned coverage, legend, itinerary and estimate', /Planned drone-guided coverage/.test(txt) && /Meets 95%/.test(txt) && /Leg 1: NAVI guides you/.test(txt) && /Drone-guided/.test(txt) && /0\.8 m\/s/.test(txt));
@@ -88,6 +88,8 @@ try {
     await page.click('[data-act=cmd][data-cmd=resume]'); await waitFor(page, s => /NAVI is guiding you/.test(s.status), 30000);
     await demoToggle(page, '[data-act=demo-visitor][data-k=dropout]');
     const st = await waitFor(page, s => s.banners.some(b => /No position from your phone/.test(b)), 30000);
+    // The local alert and the station's confirmation travel independently.
+    await page.waitForFunction(() => /No visitor position/.test(document.querySelector('.status-card small')?.textContent || ''), null, {timeout:3000});
     check('stale position alert after 30 s and server hold', /No visitor position/.test(await page.textContent('.status-card small')), JSON.stringify(st.banners));
     await demoToggle(page, '[data-act=demo-visitor][data-k=dropout]'); await waitFor(page, s => /NAVI is guiding you/.test(s.status), 40000);
     await demoToggle(page, '[data-act=demo-link]');
@@ -167,6 +169,46 @@ try {
     check('unknown QR pad ids are ignored', !(await page.$('[data-act=use-qr]')));
     await page.goto(BASE + '?pad=east'); await page.waitForSelector('.sheet h1');
     check('a known pad QR suggests the pad without marking presence', /Starting at East Pad/.test(await page.textContent('.sheet')));
+    await ctx.close();
+  }
+
+  /* 8. static Pages demo with a linked operator tab */
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: 'reduce' });
+    await ctx.route('**/api/health', r => r.fulfill({ status: 404, body: '{}' }));
+    const visitor = await ctx.newPage();
+    await visitor.goto(BASE);
+    await visitor.click('[data-act=from-gate]');
+    await visitor.click('.directory-map');
+    await visitor.waitForSelector('.show-map .atlas-label button');
+    check('mobile directory opens an interactive campus map', await visitor.isVisible('#map-toggle'));
+    await visitor.keyboard.press('Escape');
+    await visitor.click('[data-to=welcome]');
+    const [operator] = await Promise.all([ctx.waitForEvent('page'), visitor.click('.info-links a')]);
+    await operator.waitForSelector('#console.connected');
+    const seen = await operator.textContent('#ready-count');
+    check('paired demo shows current pad availability', seen === '45 / 45', seen);
+    await operator.fill('#pad-search', 'Central Pad');
+    await operator.waitForSelector('[data-pad="central"]');
+    await operator.focus('[data-pad="central"]');
+    await operator.waitForTimeout(1300);
+    check('pad selection survives polling', await operator.evaluate(() => document.activeElement.dataset.pad === 'central'));
+    await operator.click('#auto');
+    await operator.waitForSelector('#auto[aria-checked=false]');
+    await visitor.click('[data-act=drop-open]');
+    await visitor.selectOption('#drop-dest', 'n241');
+    await visitor.click('[data-act=drop-empty]');
+    await visitor.click('[data-act=drop-inc][data-id=kit]');
+    check('parcel includes the box and enforces the limit', /230 \/ 300 g/.test(await visitor.textContent('.parcel-foot')) && await visitor.isDisabled('[data-act=drop-inc][data-id=kit]'));
+    await visitor.click('[data-act=drop-place]');
+    await operator.waitForSelector('[data-drop-decide="1"]', {timeout:15000});
+    check('operator sees an order awaiting approval', (await operator.textContent('#pending-count')) === '1');
+    await operator.click('[data-drop-decide="0"]');
+    await visitor.waitForSelector('text=Declined by the operator');
+    check('operator decision reaches the visitor', /Declined by the operator/.test(await visitor.textContent('.sheet')));
+    await visitor.close();
+    await operator.waitForSelector('#demo-note', {timeout:7000});
+    check('disconnect clears stale controls', await operator.isDisabled('#auto') && !await operator.isVisible('#drop-ops'));
     await ctx.close();
   }
 } catch (e) { check('unexpected error', false, e.message); }

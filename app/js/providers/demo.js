@@ -17,8 +17,11 @@ export class DemoProvider extends Emitter {
     this.info = { kind: 'demo', label: 'Demo', aircraftSource: 'simulated', connected: true };
     // The operator console in another tab of this browser drives this simulation (demo only).
     try {
+      this.tabId = Math.random().toString(36).slice(2);
       this.opChannel = new BroadcastChannel('navi-demo-operator');
       this.opChannel.onmessage = e => {
+        // Route commands only to the linked simulation when multiple visitor tabs exist.
+        if (e.data?.target && e.data.target !== this.tabId) return;
         const { id, path, body } = e.data || {};
         if (!id || typeof path !== 'string') return;
         let result;
@@ -26,7 +29,7 @@ export class DemoProvider extends Emitter {
           if (path.startsWith('drop/')) result = this.dropHook ? this.dropHook.call(path, body || {}) : { error: 'not_found' };
           else { result = this.gs.operatorCall(path, body || {}); if (path === 'operator/sessions' && this.dropHook) result = { ...result, drop: this.dropHook.view() }; }
         } catch (err) { result = { error: err.message }; }
-        this.opChannel.postMessage({ id, result: JSON.parse(JSON.stringify(result)) });
+        this.opChannel.postMessage({ id, tabId: this.tabId, result: JSON.parse(JSON.stringify(result)) });
       };
     } catch { this.opChannel = null; }
   }

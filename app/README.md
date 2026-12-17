@@ -2,13 +2,15 @@
 
 A zero-install Progressive Web App for visitors to VIT Chennai. A visitor sets a starting point, picks one of the 36 campus destinations, previews the walking route and the NAVI guidance plan, requests a guide, shares their location, follows the guide's confirmed status, can pause or end guidance, and gets an arrival cue once landing is confirmed.
 
-**Status: 20% project stage.** The app runs in **demo mode** by default: the ground-station logic runs inside the page and the aircraft and visitor are simulated. A persistent “Demo · no aircraft connected” label says so. A separate **live mode** talks to a NAVI ground station served from the same origin. The bundled mock ground station (`server/gcs-mock.mjs`) implements that API with the same core and a **simulated aircraft**; it has no MAVLink link and cannot command real equipment. Nothing in this folder can arm, launch or control a real aircraft.
+The app starts in **demo mode**. A persistent “Simulation” label identifies the simulated aircraft and visitor. The demo ground station runs in the browser. A separate **live mode** talks to a NAVI ground station served from the same origin. The bundled mock ground station (`server/gcs-mock.mjs`) implements that API with the same core and a **simulated aircraft**; it has no MAVLink link and cannot command real equipment. Nothing in this folder can arm, launch or control a real aircraft.
+
+[Read the interface plan and project demo walkthrough](docs/interface-plan.md)
 
 ## Quick start
 
 | What | How |
 | --- | --- |
-| Base map | Satellite by default (Esri); falls back to the path-only map for that visit if tiles can't load (offline) |
+| Base map | The labelled campus map works offline after the first visit. Choose satellite or street tiles from Layers when online. |
 | Demo, no install | Open `app/` from any static server, e.g. the GitHub Pages site: `https://sayanjeet-s211.github.io/navivit/app/`, or `python3 -m http.server` in the repo root and visit `http://localhost:8000/app/` |
 | Live mode with the mock ground station | `cd app && node server/gcs-mock.mjs` (Node 18.17+, no dependencies), open `http://localhost:8080/`, then Settings → Mode → **Live ground station**. Add `--auto-approve` to skip operator approval |
 | Operator console (demo) | `https://sayanjeet-s211.github.io/navivit/app/operator.html` with the visitor app open in another tab of the same browser: no server, everything simulated |
@@ -20,7 +22,7 @@ Demo controls (flask icon in the header) let you approve/decline requests, chang
 
 ## NAVI Drop (small-item delivery)
 
-The start screen also offers **NAVI Drop** (`js/drop.js`). You pick small items (paracetamol, ORS, plasters, a first-aid pouch, sealed dry cup noodles, a document envelope). A weight bar counts the 80 g box against the 300 g limit. **Deliver to** works like Swiggy: tap **Use my location** (phone GPS) or **Pick on map**, and NAVI Drop snaps you to the nearest safe drop point (a building entrance or proposed pad site, within 150 m) and shows how far to walk. The drone never lands on the raw phone fix, which can be 10 m or more off. Outside campus it says so; a drop point can also be chosen from a list. While the drone flies, the tracking screen shows a large arrival countdown and how far you are from the drop point. Every delivery is loaded and launched at the **Central Pad**, the single pickup spot, and flies along the campus paths. Drop points beyond 500 m are blocked with the reason (line of sight and RC range of the current build). The order runs through placed, operator-approved, loading, flying, landed, delivered and back at the Central Pad, with the drone moving on the map and simulated height, speed, battery and time left. A delivery flies at cruise speed, not walking pace, since nobody walks under it. The customer picks **Standard** (10 m/s, ArduPilot's default waypoint speed `WPNAV_SPEED`) or **Express** (15 m/s, about the realistic top speed of this F450 with the box; needs `WPNAV_SPEED` raised to 1500 and test flights, and about 40 m to stop). Flight time, countdown, telemetry and battery drain follow the chosen speed; all figures are estimates until measured. On landing you get a 4-digit pickup code and hold a button to open the box. Order history is kept in this browser only. In the demo operator console (opened in another tab of the same browser), a **NAVI Drop deliveries** section shows the active order (items, payload, drop point, speed, the customer's walking distance, battery and telemetry). With auto-approve off, each order waits there for **Approve flight** or **Decline**, and during an outbound flight the operator can **Return to base (recall)**: the drone flies back from where it is, and the customer is told nothing was delivered. The drone and item weights are simulated or typical values, and the screens say so. From the Central Pad, 32 of the 36 destinations are within 500 m along the paths.
+The start screen also offers **NAVI Drop** (`js/drop.js`). You pick small items (paracetamol, ORS, plasters, a first-aid pouch, sealed dry cup noodles, a document envelope). A weight bar counts the 80 g box against the 300 g limit. Use the **Pickup point** list, or choose **My location** or **Pick on map** to find a nearby drop point (a building entrance or proposed pad site, within 150 m) and shows how far to walk. The drone never lands on the raw phone fix, which can be 10 m or more off. Outside campus it says so; a drop point can also be chosen from a list. While the drone flies, the tracking screen shows a large arrival countdown and how far you are from the drop point. Every delivery is loaded and launched at the **Central Pad**, the single pickup spot, and flies along the campus paths. Drop points beyond 500 m are blocked with the reason (line of sight and RC range of the current build). The order runs through placed, operator-approved, loading, flying, landed, delivered and back at the Central Pad, with the drone moving on the map and simulated height, speed, battery and time left. A delivery flies at cruise speed, not walking pace, since nobody walks under it. The customer picks **Standard** (10 m/s, ArduPilot's default waypoint speed `WPNAV_SPEED`) or **Express** (15 m/s, about the realistic top speed of this F450 with the box; needs `WPNAV_SPEED` raised to 1500 and test flights, and about 40 m to stop). Flight time, countdown, telemetry and battery drain follow the chosen speed; all figures are estimates until measured. On landing you get a 4-digit pickup code and hold a button to open the box. Order history is kept in this browser only. In the demo operator console (opened in another tab of the same browser), a **NAVI Drop** section shows the active order (items, payload, drop point, speed, the customer's walking distance, battery and telemetry). With auto-approve off, each order waits there for **Approve flight** or **Decline**, and during an outbound flight the operator can **Recall to base**: the drone flies back from where it is, and the customer is told nothing was delivered. The drone and item weights are simulated or typical values, and the screens say so. From the Central Pad, 32 of the 36 destinations are within 500 m along the paths.
 
 ## What is real and what is simulated
 
@@ -37,7 +39,10 @@ The start screen also offers **NAVI Drop** (`js/drop.js`). You pick small items 
 
 ```
 app/
-  index.html, css/app.css         visitor app shell and styles (dark + daylight themes)
+  index.html, css/app.css         visitor app shell and base styles
+  css/interface.css               shared map styles, colours and responsive visitor interface
+  js/atlas.js                     campus labels and landmark selection
+  js/operations-map.js            operator pad map and simulated delivery tracking
   js/app.js                       controller: screens A–H, sharing pipeline, commands, alerts, HUD
   js/campus.js                    data validation, Dijkstra, trip planning, fence metrics
   js/filter.js                    sample validation, velocity filter, route matching, freshness
@@ -155,7 +160,7 @@ Every item of `NAVI_Mobile_UI_Design_Master_Prompt.md` (the feature inventory re
 | 1.2 | HTTPS for geolocation and sensors | ✅ / 🔌 | Secure-context checks with clear errors; HTTPS deployment plan above |
 | 1.3 | Screen Wake Lock during transit | ✅ ⚠️ | Acquired only for visible active guidance, re-acquired on return, released on finish; unsupported → “cannot keep the screen on” banner + reminder. Does not keep GPS running in the background |
 | 1.4 | Local data ingestion over WebSocket/HTTP, no public cloud | ✅ 🔌 | Same-origin REST + WebSocket; mock server provided |
-| 1.5 | < 2 MB static bundle | ✅ | 268 KB gzip / 545 KB raw first load (see Budget) |
+| 1.5 | < 2 MB static bundle | ✅ | 353.4 KB gzip in the December interface build |
 | 1.6 | Offline fallback, graph cached | ✅ | Service worker caches shell, data, fonts, Leaflet (CacheStorage); path-only map works offline; no tile bulk-caching |
 | 1.7 | Sub-50 ms bi-directional MAVLink telemetry (HEARTBEAT, GLOBAL_POSITION_INT, SYS_STATUS, MISSION_CURRENT) | 🔌 🔁 | WebSocket carries ground-station events; MAVLink parsing belongs on the ground station, not the phone. Latency not measured on hardware |
 | 1.8 | Device orientation / compass sensor fusion | ✅ ⚠️ 🔁 | Absolute heading (`deviceorientationabsolute` / iOS `webkitCompassHeading`, permission on tap) rotates a 2D arrow; otherwise north-up with “Direction shown relative to north”. No 3D gyro projection (master prompt: calm visitor UI) |
@@ -169,7 +174,7 @@ Every item of `NAVI_Mobile_UI_Design_Master_Prompt.md` (the feature inventory re
 | 2.8 | Smart category bar | ✅ 🔁 | Filter chips use the dataset's own categories (Academic, Administration, Auditorium, Hostel, Laboratory, Sports, Visitor Facilities); text labels, no icons |
 | 2.9 | Pre-flight telemetry chip | 🧪 🔌 | Pad status, airframe, wind and battery chips; demo values labelled “demo value”; live shows only what the server reports |
 | 2.10 | Slide-to-dispatch | ✅ | Optional (Settings → “Slide to confirm guide requests”); Enter/Space activates it for keyboard and assistive tech |
-| 3.1 | Vector and satellite map, 260 nodes / 303 segments / 8.24 km | ✅ ⚠️ | Path-only default; Esri satellite and OSM street tiles online only, with attribution; node and network layers off by default; counts shown with source vs computed figures |
+| 3.1 | Vector and satellite map, 260 nodes / 303 segments / 8.24 km | ✅ ⚠️ | Path-only default; Esri satellite and OSM street tiles online only, with attribution; campus paths visible by default, graph nodes optional; counts shown with source vs computed figures |
 | 3.2 | 40 m buffered geofence | ✅ | Separate buffer and boundary layers; metre-based |
 | 3.3 | Dual markers: snapped visitor + aircraft | ✅ 🧪 | Stale markers grey out with “Last update … ago” |
 | 3.4 | Pacing meter vs 15 m lead; LEADING / HOLDING / ARRIVED | ✅ 🧪 | Route-progress lead bar and separate straight-line separation; “uncertain” when position is stale/ambiguous/off-route; never a green “safe distance” |
@@ -211,7 +216,11 @@ Every item of `NAVI_Mobile_UI_Design_Master_Prompt.md` (the feature inventory re
 
 Master-prompt screens A–H, alert list and controls table are all implemented: start location (measured / place / pin with nudge buttons / pad QR, outside-campus handling, “Starting point selected” vs live sharing), directory, route preview, dispatch states with cancel, guidance HUD, direction indicator, alerts (permission denied, unavailable, poor accuracy, stale, ground link lost, aircraft telemetry lost, wake lock released/unsupported, off-route, rejected command/mission, low battery, GPS/EKF, geofence, operator handover/RC), arrival with destination reached / landing / landing confirmed and Finish / Choose another / local feedback. An explicit **Stop sharing** control explains that NAVI will hold and then return.
 
-## Tests and results (13 Oct 2026, Node 22, Chromium via Playwright)
+## Interface checks
+
+The December interface update adds seven browser checks for a mobile map selection, pad availability and focus, the parcel limit, approval routing, the operator decision and tab disconnection. The visitor bundle now uses 353.4 KB gzip across 36 files. Run `node tests/budget.mjs` for the current size.
+
+## Earlier test results (13 Oct 2026, Node 22, Chromium via Playwright)
 
 | Suite | Result | Covers (acceptance test numbers from the master prompt) |
 | --- | --- | --- |
