@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html{background:#0b141a}</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NAVI — Campus drone delivery at VIT Chennai</title>
+<meta name="description" content="Explore NAVI, a VIT Chennai drone prototype for small-item delivery and visitor guidance. Build a parcel, simulate a campus route and inspect the F450 in 3D.">
+<meta name="theme-color" content="#0b141a">
+<meta property="og:title" content="NAVI · Navigation Assistant for Visitor Interaction">
+<meta property="og:description" content="Try NAVI Drop, explore the F450 in 3D and follow simulated routes across VIT Chennai.">
+<meta property="og:image" content="https://sayanjeet-s211.github.io/navivit/assets/img/delivery-hero.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='4' width='52' height='56' rx='6' fill='%230b141a' stroke='%2395e5c9' stroke-width='3'/%3E%3Ctext x='32' y='45' font-family='Georgia' font-size='34' text-anchor='middle' fill='%2395e5c9'%3EN%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="assets/img/delivery-hero.webp" as="image" type="image/webp">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="sr-only" href="#top">Skip to content</a>
+
+<header class="site-header">
+  <div class="header-inner wrap">
+    <a class="brand" href="#top" aria-label="NAVI home">
+      <svg viewBox="0 0 40 40" aria-hidden="true" class="nav-mark" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <path d="m10 10 20 20M30 10 10 30"/><circle cx="10" cy="10" r="7"/><circle cx="30" cy="30" r="7"/><circle cx="30" cy="10" r="7"/><circle cx="10" cy="30" r="7"/>
+        <rect x="14" y="14" width="12" height="12" rx="3" fill="currentColor" stroke="none" transform="rotate(45 20 20)"/>
+      </svg>NAVI
+    </a>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+      <a href="#top" class="active">Overview</a>
+      <a href="#drop">NAVI Drop</a>
+      <a href="#airframe">Aircraft</a>
+      <a href="#campus">Campus</a>
+      <details class="more-nav">
+        <summary>Project <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="project-links">
+          <a href="#concept">Visitor guidance</a>
+          <a href="#hardware">Hardware</a>
+          <a href="#telemetry">Telemetry simulator</a>
+          <a href="#software">Software</a>
+          <a href="#safety">Safety</a>
+          <a href="#roadmap">Roadmap</a>
+          <a href="#team">Team</a>
+          <button type="button" data-open-sources>Sources &amp; documents</button>
+        </div>
+      </details>
+    </nav>
+    <div class="header-actions">
+      <button class="btn ghost" id="present" aria-label="Present project" title="Present project"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg>Present</button>
+      <a class="btn app-link" href="app/">Open app <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <button class="btn ghost" id="menu-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="top" data-tour="Overview">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <div class="eyebrow"><i class="status-dot"></i>VIT Chennai <span>/</span> Drone prototype</div>
+      <h1>Campus delivery<br><em>by drone.</em></h1>
+      <p class="lead">Choose a parcel and follow a simulated F450 delivery across VIT Chennai, from takeoff to ground pickup.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="#drop"><svg class="icon play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 4 13 8-13 8Z" fill="currentColor"/></svg>Try NAVI Drop</a>
+        <a class="btn ghost" href="#airframe">Explore aircraft <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
+      </div>
+    </div>
+    <figure class="hero-visual motion-deck" id="flight-deck" aria-label="Interactive F450 model">
+      <div class="motion-screen" id="hero-screen">
+        <div class="landing-grid" aria-hidden="true"></div>
+        <img class="motion-poster" src="assets/img/delivery-hero.webp" alt="F450 delivery assembly with four propellers, tall skids and a fixed parcel bay" width="1250" height="736" fetchpriority="high">
+        <canvas id="tour-canvas" role="img" aria-label="Animated F450 delivery model"></canvas>
+        <span class="model-tag" id="model-tag" hidden></span>
+        <div class="view-hint" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M14 8c4.7.5 8 2.4 8 5 0 3-4.5 5-10 5S2 16 2 13c0-2.3 2.5-4 6-4.7M5 5l3 3-3 3"/></svg>Drag to rotate</div>
+      </div>
+      <figcaption class="motion-console">
+        <div class="view-controls">
+          <button type="button" id="motion-play" class="motion-play" disabled aria-label="Play animation"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="pause-symbol" d="M8 6v12M16 6v12"/><path class="play-symbol" d="M7 5v14l11-7Z"/></svg></button>
+          <div class="shot-select" role="group" aria-label="Model animation">
+            <button type="button" data-shot="orbit" aria-pressed="true">Flyaround</button>
+            <button type="button" data-shot="explode" aria-pressed="false">Exploded view</button>
+            <button type="button" data-shot="handoff" aria-pressed="false">Parcel handoff</button>
+          </div>
+        </div>
+        <div class="shot-timeline"><span id="shot-caption">Loading delivery CAD…</span><input type="range" id="shot-time" min="0" max="1000" value="0" aria-label="Scrub animation" disabled></div>
+      </figcaption>
+    </figure>
+  </div>
+  <div class="hero-summary">
+    <dl class="hero-stats wrap">
+      <div><dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Campus destinations</dt><dd>36</dd></div>
+      <div><dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="3"/><circle cx="19" cy="18" r="3"/><path d="M8 6h8a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h8"/></svg>Within demo range</dt><dd>32 <small>of 36</small></dd></div>
+      <div><dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7 12 2l9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>Box + items limit</dt><dd>300 <small>g</small></dd></div>
+      <div><dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>Demo route limit</dt><dd>500 <small>m</small></dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="section drop-section" id="drop" data-tour="NAVI Drop" aria-labelledby="drop-heading">
+  <div class="wrap">
+    <div class="drop-intro">
+      <div><span class="eyebrow">Delivery simulator</span><h2 id="drop-heading">NAVI <em>Drop</em></h2></div>
+      <p class="lead">Build your parcel and choose a pickup point. Follow the simulated trip from Central Pad, or jump to any stage.</p>
+    </div>
+    <div class="drop-board" id="drop-demo">
+      <div class="order-controls">
+        <label>Pickup point<select id="drop-dest" aria-label="Pickup point" disabled><option value="236">A Block Hostel</option></select></label>
+        <label>Parcel contents<select id="drop-item" aria-label="Parcel contents" disabled><option value="ors">ORS pack · 45 g</option></select></label>
+        <div class="parcel-qty" role="group" aria-label="Number of items">
+          <span>Quantity</span>
+          <div><button id="drop-minus" type="button" aria-label="Remove one item" disabled>−</button><output id="drop-qty" aria-live="polite">1</output><button id="drop-plus" type="button" aria-label="Add one item" disabled>+</button></div>
+        </div>
+        <div class="parcel-mass">
+          <span>Box + items</span><strong id="drop-mass">125 / 300 g</strong>
+          <meter min="0" max="300" value="125" id="drop-meter" aria-label="Total parcel mass in grams"></meter>
+        </div>
+      </div>
+      <p class="order-message" id="drop-check" role="status"></p>
+      <div class="drop-layout">
+        <div class="drop-visual" id="drop-visual">
+          <svg id="drop-map" viewBox="0 0 600 320" role="img" aria-label="Simulated delivery route from Central Pad to the selected pickup point">
+            <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <path id="drop-streets" stroke="#405760" stroke-width="2"/>
+              <path id="drop-planned" stroke="#c0a781" stroke-width="3" stroke-dasharray="4 7"/>
+              <path id="drop-trail" stroke="#9eebce" stroke-width="5" pathLength="1"/>
+            </g>
+            <g class="drop-map-stop" id="drop-base"><path id="drop-approved" d="M-9 -18 l5 5 12 -12" fill="none" stroke="#aeefd5" stroke-width="3" pathLength="1" stroke-dasharray="0 1"/><rect x="-7" y="-7" width="14" height="14" rx="2"/><text>Central Pad</text></g>
+            <g class="drop-map-stop" id="drop-target"><circle id="drop-locator" r="12" fill="none"/><circle r="8"/><text>Pickup point</text></g>
+            <g id="drop-craft" aria-hidden="true">
+              <circle r="20" fill="#10242c" stroke="#b0e4cf" stroke-width="1.4"/>
+              <g stroke="#ecf5ee" stroke-width="2.2"><path d="M-9,-8 9,8 M-9,8 9,-8"/><circle cx="-9" cy="-8" r="4"/><circle cx="9" cy="-8" r="4"/><circle cx="-9" cy="8" r="4"/><circle cx="9" cy="8" r="4"/></g>
+              <rect x="-4" y="-5" width="8" height="10" rx="2" fill="#b0e4cf"/>
+            </g>
+          </svg>
+          <svg id="drop-bay" viewBox="0 0 600 320" role="img" aria-label="Diagram of the grounded parcel bay and the item moving through its side-hinged door" hidden>
+            <path d="M38 259H558" stroke="#507079" stroke-width="2"/>
+            <g fill="none" stroke-linejoin="round">
+              <path d="M110 84H412 M153 87L121 247H91 M360 87l36 160h30" stroke="#90a9ad" stroke-width="8"/>
+              <path d="M145 74H376" stroke="#b9cece" stroke-width="6"/>
+              <path d="M205 86v22m103-22v22" stroke="#9ab6b5" stroke-width="7"/>
+              <rect x="167" y="109" width="179" height="117" rx="8" fill="#24454a" stroke="#87a6a7" stroke-width="4"/>
+              <rect x="181" y="120" width="150" height="90" rx="4" fill="#101f26" stroke="#526f73" stroke-width="3"/>
+            </g>
+            <g id="drop-package"><rect x="218" y="148" width="57" height="43" rx="5" fill="#f9c785"/><path d="M237 149v11h14v-11" fill="#b58049"/><path d="M226 182h14" stroke="#936636" stroke-width="3"/></g>
+            <g id="drop-panel"><rect x="0" y="-45" width="148" height="90" rx="5" fill="#387179" stroke="#a5c9c7" stroke-width="3"/><path d="M18 -29H130M18 29H130" stroke="#53858a" stroke-width="2"/><circle cx="128" cy="0" r="5" fill="#f6c783"/></g>
+            <g id="drop-pin" stroke="#e5c593" stroke-width="4"><path d="M312 165h25"/><circle cx="341" cy="165" r="5" fill="none"/></g>
+            <text x="301" y="290" text-anchor="middle" class="drop-diagram-label">Ground handoff · parcel bay schematic</text>
+          </svg>
+        </div>
+        <div class="drop-story">
+          <p id="drop-phase-no" class="label">01 / 06</p>
+          <h3 id="drop-phase-title">Order placed</h3>
+          <p id="drop-phase-copy">Choose a parcel and a campus pickup point.</p>
+          <div class="drop-readout"><span id="drop-readout-label">Order weight</span><strong id="drop-readout">125 g</strong></div>
+          <button type="button" class="btn primary" id="drop-play" disabled>Play delivery</button>
+        </div>
+      </div>
+      <nav class="drop-steps" aria-label="Delivery animation stages">
+        <button type="button" data-drop-step="0" aria-pressed="true">Order</button>
+        <button type="button" data-drop-step="1" aria-pressed="false">Approve</button>
+        <button type="button" data-drop-step="2" aria-pressed="false">Load</button>
+        <button type="button" data-drop-step="3" aria-pressed="false">Fly</button>
+        <button type="button" data-drop-step="4" aria-pressed="false">Collect</button>
+        <button type="button" data-drop-step="5" aria-pressed="false">Return</button>
+      </nav>
+      <label class="drop-scrubber" for="drop-time">Delivery timeline<input id="drop-time" aria-label="Scrub delivery animation" type="range" min="0" max="1000" step="1" value="0" disabled></label>
+    </div>
+    <div class="cta-row drop-actions">
+      <a class="btn primary" id="drop-app" href="app/#drop">Continue in the app</a>
+      <a class="btn" href="#flight-deck" id="drop-cad">View the parcel door in 3D</a>
+    </div>
+    <details class="disclose"><summary>Demo limits and operator controls</summary>
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card"><span class="label">Deliver to</span><h4>Choose a nearby pickup point</h4><p>Use a phone location, map pin or the list. For a location match, the app looks for a mapped entrance or pad within 150 m and shows the walking distance.</p></div>
+      <div class="card"><span class="label">Speed</span><h4>Standard 10 m/s · Express 15 m/s</h4><p>These are the cruise speeds configured in the browser demo. Loaded speed and stopping distance need flight measurement.</p></div>
+      <div class="card"><span class="label">Payload</span><h4>80 g box, 300 g combined in demo</h4><p>The app counts an assumed 80 g box toward a 300 g limit. Weigh the completed assembly and test the loaded aircraft to establish an actual allowance.</p></div>
+      <div class="card"><span class="label">Range</span><h4>500 m from the Central Pad</h4><p>The demo applies a 500 m route limit from the Central Pad. Physical radio coverage and loaded range are unmeasured.</p></div>
+      <div class="card"><span class="label">Operator</span><h4>Approve, decline, recall</h4><p>The operator console lists each order with items, weight, drop point, speed and battery. During the outbound flight the operator can recall the drone, which flies back from where it is.</p></div>
+      <div class="card"><span class="label">Delivery CAD</span><h4>Ground handoff after disarming</h4><p>The CAD shows an MG90S actuator and a removable transit pin. Physical handoff and the interlock still need bench testing.</p></div>
+    </div>
+    </details>
+  </div>
+</section>
+
+<!-- ================= 01 CONCEPT ================= -->
+<section class="section" id="concept" data-tour="Concept">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">01 — Concept</span>
+      <h2>Signage shows a map. <em>NAVI shows the way.</em></h2>
+      <p class="lead">First-time visitors to a large campus — mostly visiting parents and guests — routinely get lost. Every existing aid asks them to work out where they are first. A guide you simply follow removes that step.</p>
+    </div>
+
+    <div class="grid g4">
+      <article class="card problem-card reveal"><span class="num">P1 · PASSIVE</span><h4>Signage is passive.</h4><p>A board shows a map, not a route — and the visitor must first find themselves on it.</p></article>
+      <article class="card problem-card reveal"><span class="num">P2 · DOES NOT SCALE</span><h4>Human guides do not scale.</h4><p>Demand peaks on event days, exactly when staff and student volunteers are busiest.</p></article>
+      <article class="card problem-card reveal"><span class="num">P3 · STOPS AT THE GATE</span><h4>Phone maps stop at the gate.</h4><p>Commercial navigation apps carry little internal campus path detail and cannot resolve routes inside it.</p></article>
+      <article class="card problem-card reveal"><span class="num">P4 · STILL A MAP</span><h4>The wayfinder is still a map.</h4><p>VIT Chennai’s wayfinder has excellent building data — and is NAVI’s data source — but self-localisation remains.</p></article>
+    </div>
+
+    <div class="journey reveal">
+      <div class="journey-row">
+        <span class="label">Today</span>
+        <div class="steps-line">
+          <div class="step-chip"><b>01</b><span>Arrive at the gate knowing a name, not the campus</span></div>
+          <div class="step-chip"><b>02</b><span>Read a sign or phone map</span></div>
+          <div class="step-chip friction"><b>03 · FRICTION</b><span>“Where am I on this map?”</span></div>
+          <div class="step-chip"><b>04</b><span>Translate the map into turns</span></div>
+          <div class="step-chip"><b>05</b><span>Arrive — or ask a busy person</span></div>
+        </div>
+      </div>
+      <div class="journey-row">
+        <span class="label">With NAVI</span>
+        <div class="steps-line">
+          <div class="step-chip navi"><b>01</b><span>Pick a destination at the kiosk or on a phone</span></div>
+          <div class="step-chip navi"><b>02</b><span>Route checked against geofence and whitelist</span></div>
+          <div class="step-chip navi"><b>03</b><span>Follow the aircraft, ≈15 m ahead</span></div>
+          <div class="step-chip navi"><b>04</b><span>It lands at the pad by the entrance</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-head reveal">
+      <h3>The aircraft paces itself to you.</h3>
+      <p>It holds a lead of about 15 m, slows when the visitor slows, and holds position when they stop. Waypoint flight is a solved problem; coupling it to an uninstrumented, walking human is the contribution.</p>
+    </div>
+    <figure class="pacing-fig reveal">
+      <svg id="pacing-svg" viewBox="0 0 1000 230" role="img" aria-label="Animated schematic: the aircraft leads the visitor along a path at about 15 metres and holds when the visitor stops"></svg>
+      <figcaption><span>CONCEPTUAL SCHEMATIC · NOT A REAL CAMPUS PATH</span><span id="pacing-state">LEAD ≈ 15 m</span></figcaption>
+    </figure>
+
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card reveal"><span class="label">In scope</span>
+        <ul class="scope-list">
+          <li>Autonomous outdoor flights in daylight and fair weather</li>
+          <li>36 mapped campus destinations on surveyed, inspected routes</li>
+          <li>Single flight legs of at most 350 m</li>
+          <li>One visitor or a small group at a time; battery swaps at pads</li>
+        </ul>
+      </div>
+      <div class="card reveal"><span class="label">Out of scope</span>
+        <ul class="scope-list out">
+          <li>Indoor flight; night or bad-weather operation</li>
+          <li>Simultaneous multi-visitor guidance</li>
+          <li>Autonomous charging docks and verified parcel-carrying flights</li>
+          <li>Live obstacle detection and dynamic re-routing</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card reveal" style="margin-top:16px;padding:28px">
+      <span class="label">Where the technical contribution lies</span>
+      <p class="contrib" style="margin-top:14px">Coupling an autonomous aircraft to the walking pace of an <em>uninstrumented human</em> through a ground-based pacing controller — combined with graph routing, set-cover launch-pad optimisation and geofencing. The flight stack is off the shelf, by choice.</p>
+    </div>
+
+    <div class="facts reveal">
+      <div><span class="label">Institution</span><b>VIT Chennai</b></div>
+      <div><span class="label">Schools</span><b>SMEC · SENSE · SCOPE</b></div>
+      <div><span class="label">Budget</span><b>Rs 15,000 build target</b></div>
+      <div><span class="label">Funding</span><b>Self-funded by the 5 members</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 02 AIRFRAME ================= -->
+<section class="section" id="airframe" data-tour="Airframe">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">02 — Airframe</span>
+      <h2>Inside the <em>F450 delivery build.</em></h2>
+      <p class="lead">Explore the delivery assembly from the team’s Fusion STEP exports. The top deck carries the battery and the fixed parcel enclosure sits between the tall skids.</p>
+    </div>
+
+    <div class="tour-links"><a class="btn" href="#atelier">Skip to the hands-on explorer ↓</a></div>
+    <div class="scrolly" id="scrolly" aria-label="Scroll through seven CAD views">
+      <div class="scrolly-stage">
+        <div class="stage-box">
+          <div class="stage-hud"><span>CAD INSPECTION</span><b id="inspection-count">01 / 07 · Assembly</b></div>
+          <div id="story-screen" class="motion-screen"><img class="motion-poster" loading="lazy" src="assets/img/delivery-hero.webp" alt="Assembled F450 delivery airframe"></div>
+          <nav class="tour-stops" aria-label="Inspection chapters"><a href="#inspection-1" aria-label="Chapter 1, Assembly">1</a><a href="#inspection-2" aria-label="Chapter 2, Structure">2</a><a href="#inspection-3" aria-label="Chapter 3, Propulsion">3</a><a href="#inspection-4" aria-label="Chapter 4, Avionics">4</a><a href="#inspection-5" aria-label="Chapter 5, Navigation">5</a><a href="#inspection-6" aria-label="Chapter 6, Parcel bay">6</a><a href="#inspection-7" aria-label="Chapter 7, Exploded assembly">7</a></nav>
+        </div>
+      </div>
+      <div class="scrolly-steps">
+          <article class="chapter" id="inspection-1" data-chapter="0"><div class="chapter-card"><span class="label">01 / 07 · Assembly</span><h3>Meet the delivery airframe</h3><p>Follow the red arms to the front. The battery rides on top and the fixed parcel bay hangs between the skids.</p></div></article>
+          <article class="chapter" id="inspection-2" data-chapter="1"><div class="chapter-card"><span class="label">02 / 07 · Structure</span><h3>Look between the decks</h3><p>The upper plate carries the battery. The lower plate distributes power to the four arms and supports the parcel assembly.</p></div></article>
+          <article class="chapter" id="inspection-3" data-chapter="2"><div class="chapter-card"><span class="label">03 / 07 · Propulsion</span><h3>Watch the propeller pairs</h3><p>Viewed from above, the front-right and rear-left propellers turn counterclockwise. The other diagonal turns clockwise. The animation slows the rotation so you can follow it.</p></div></article>
+          <article class="chapter" id="inspection-4" data-chapter="3"><div class="chapter-card"><span class="label">04 / 07 · Avionics</span><h3>Find the flight controller</h3><p>As the decks separate, the BotWing F405 appears near the centre. Selecting this part in the explorer shows its catalog entry and firmware reference.</p></div></article>
+          <article class="chapter" id="inspection-5" data-chapter="4"><div class="chapter-card"><span class="label">05 / 07 · Navigation</span><h3>Follow the GPS mast</h3><p>The folding mast lifts the GPS and compass above the top deck. The SiK telemetry radio, Wi-Fi module and RC receiver are separate parts.</p></div></article>
+          <article class="chapter" id="inspection-6" data-chapter="5"><div class="chapter-card"><span class="label">06 / 07 · Parcel bay</span><h3>See how the door opens</h3><p>For the proposed handoff, the aircraft lands and disarms. A person removes the transit pin before the front door swings open. Play the handoff on the first screen to see each step.</p></div></article>
+          <article class="chapter" id="inspection-7" data-chapter="6"><div class="chapter-card"><span class="label">07 / 07 · Exploded assembly</span><h3>Trace each part back to the frame</h3><p>The parts separate along the directions in the team’s exploded CAD export. Open the explorer to isolate a component or measure the wheelbase.</p></div></article>
+      </div>
+    </div>
+
+    <div class="delivery-lab" id="atelier">
+      <div class="delivery-top">
+        <div><h3>Assembly explorer</h3><p class="fine">Drag to rotate. Select a part to highlight it.</p></div>
+        <div class="delivery-buttons" role="group" aria-label="Assembly presets">
+          <button type="button" class="btn sm" data-preset="assembly" aria-pressed="true">Assembled</button>
+          <button type="button" class="btn sm" data-preset="exploded" aria-pressed="false">Exploded</button>
+          <button type="button" class="btn sm" data-preset="cargo" aria-pressed="false">Parcel bay</button>
+          <button type="button" class="btn sm" data-preset="motors" aria-pressed="false">Motor layout</button>
+        </div>
+      </div>
+      <div class="delivery-grid">
+        <div class="delivery-view">
+          <div class="delivery-stage" id="delivery-stage">
+            <img src="assets/img/delivery-hero.webp" alt="CAD render of the assembled F450 delivery quadcopter" width="1250" height="736" loading="lazy">
+            <canvas id="delivery-canvas" tabindex="0" aria-label="Interactive CAD view. Use arrow keys to rotate, plus and minus to zoom."></canvas>
+            <svg id="cad-dimensions" aria-hidden="true" hidden><line/><text text-anchor="middle">450 mm</text></svg>
+            <div id="part-hotspots" hidden></div>
+            <div id="delivery-motor-overlay" aria-hidden="true" hidden>
+              <span data-marker="M1">M1 ↺</span><span data-marker="M2">M2 ↺</span>
+              <span data-marker="M3">M3 ↻</span><span data-marker="M4">M4 ↻</span>
+            </div>
+            <p class="delivery-status" id="delivery-status" role="status">Loading CAD mesh…</p>
+          </div>
+          <div class="delivery-controls">
+            <div class="explode-control">
+              <label for="explode">Assembly separation <output id="explode-value" for="explode">0%</output></label>
+              <input id="explode" type="range" min="0" max="100" value="0" step="1" aria-label="Assembly separation">
+            </div>
+            <div class="delivery-buttons" role="group" aria-label="Camera controls">
+              <button type="button" class="btn sm" data-view="iso" aria-pressed="true">Iso</button>
+              <button type="button" class="btn sm" data-view="top" aria-pressed="false">Top</button>
+              <button type="button" class="btn sm" data-view="front" aria-pressed="false">Front</button>
+              <button type="button" class="btn sm" data-view="side" aria-pressed="false">Side</button>
+              <button type="button" class="btn sm" data-zoom="out" aria-label="Zoom out">−</button>
+              <button type="button" class="btn sm" data-zoom="in" aria-label="Zoom in">+</button>
+            </div>
+          </div>
+        </div>
+        <aside class="delivery-inspector" aria-label="Part inspector">
+          <div class="inspect-tools" role="group" aria-label="Model overlays and motion">
+            <button class="btn sm" id="tg-hotspots" aria-pressed="false">Hotspots</button>
+            <button class="btn sm" id="tg-dims" aria-pressed="false">Dimensions</button>
+            <button class="btn sm" id="tg-colors" aria-pressed="false">Layer colours</button>
+            <button class="btn sm" id="tg-spin" aria-pressed="false">Spin props</button>
+            <button class="btn sm" id="tg-orbit" aria-pressed="false">Auto-orbit</button>
+          </div>
+          <label for="delivery-layer">Subsystem</label>
+          <select id="delivery-layer"><option value="">All subsystems</option><option>Structure</option><option>Propulsion</option><option>Avionics</option><option>Power</option><option>Parcel</option></select>
+          <label for="delivery-part">Catalog part</label>
+          <select id="delivery-part"><option value="">Entire assembly</option></select>
+          <div id="delivery-part-detail" aria-live="polite">
+            <h4>F450 delivery assembly</h4>
+            <p>Choose a part by catalog ID or click it on the model.</p>
+          </div>
+          <label class="delivery-isolate"><input type="checkbox" id="delivery-isolate" disabled> Isolate selected part</label>
+          <div class="delivery-buttons">
+            <button type="button" class="btn sm" id="delivery-pin" disabled>Remove transit pin</button>
+            <button type="button" class="btn sm" id="delivery-door" aria-pressed="false" disabled>Open door</button>
+          </div>
+          <p id="delivery-handoff-status" class="fine">Parcel bay mode previews the latch and door on the ground.</p>
+        </aside>
+      </div>
+    </div>
+
+    <div class="cad-meta reveal">
+      <div><span class="label">Wheelbase</span><b>450 mm</b><small>Diagonal motor spacing</small></div>
+      <div><span class="label">Skid height</span><b>150 mm</b><small>Ground to lower deck underside</small></div>
+      <div><span class="label">Box clearance</span><b>62 mm</b><small>Unloaded CAD on level ground</small></div>
+      <div><span class="label">Box body</span><b>150 × 100 × 80 mm</b><small>External dimensions</small></div>
+    </div>
+
+    <div class="delivery-evidence">
+      <article class="card reveal">
+        <h3>Will it fit?</h3>
+        <p class="fine">Compare a parcel with the outer box dimensions. The walls, hinge and servo use part of this space.</p>
+        <form id="parcel-fit">
+          <div class="delivery-dim-inputs">
+            <label>Length (mm)<input name="length" type="number" min="1" step="any" value="120" required></label>
+            <label>Width (mm)<input name="width" type="number" min="1" step="any" value="80" required></label>
+            <label>Height (mm)<input name="height" type="number" min="1" step="any" value="60" required></label>
+          </div>
+          <output id="parcel-result" aria-live="polite"></output>
+        </form>
+      </article>
+      <article class="card reveal">
+        <h3>Three radio links</h3>
+        <dl class="delivery-links">
+          <div><dt>SiK</dt><dd>Flight telemetry to the ground station</dd></div>
+          <div><dt>ESP-01</dt><dd>Proposed local Wi-Fi for the handoff app</dd></div>
+          <div><dt>FlySky</dt><dd>Manual RC control</dd></div>
+        </dl>
+        <p class="fine">Link range and simultaneous operation are pending integration tests.</p>
+      </article>
+    </div>
+    <details class="disclose reveal">
+      <summary>Delivery CAD views and source references</summary>
+      <div class="delivery-evidence">
+        <figure class="drawing"><img src="assets/img/delivery-exploded.webp" alt="Exploded CAD render showing the F450 propulsion, avionics, parcel box and skids" width="1077" height="850" loading="lazy"><figcaption>Exploded assembly</figcaption></figure>
+        <figure class="drawing"><img src="assets/img/delivery-clearance.webp" alt="CAD detail of the front access door and parcel box above the skid plane" width="1073" height="850" loading="lazy"><figcaption>Parcel bay and ground clearance</figcaption></figure>
+      </div>
+      <p class="fine">Geometry and separation vectors come from the assembled and exploded Fusion STEP exports. Dimensions describe the CAD on rigid, level ground. Physical fit, loaded balance, thrust margin and endurance are pending measurement.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ================= 03 HARDWARE ================= -->
+<section class="section" id="hardware" data-tour="Hardware">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">03 — Hardware</span>
+      <h2>Delivery hardware <em>and procurement.</em></h2>
+      <p class="lead">The delivery catalog pairs the F450 kit with a BotWing F405, a MicoAir GNSS module, a top-mounted 3S 3300 mAh pack, and four additional cargo assemblies.</p>
+    </div>
+    <div class="table-wrap reveal">
+      <table class="data">
+        <thead><tr><th scope="col">Subsystem</th><th scope="col">Component</th><th scope="col">Quantity and status</th><th scope="col">Model</th></tr></thead>
+        <tbody id="bom-body"></tbody>
+      </table>
+    </div>
+    <div class="cta-row reveal"><a class="btn" href="assets/data/f450-delivery-shopping.csv" download>Download shopping list CSV ↓</a></div>
+    <details class="disclose reveal">
+      <summary>Earlier design budget and options</summary>
+      <p>The team reported paying ₹4,496 for the F450 kit. ₹15,000 was the earlier guidance build target. The delivery enclosure, gear, latch and updated electronics need a new price roll-up.</p>
+      <div class="table-wrap"><table class="data"><thead><tr><th scope="col">Option considered</th><th scope="col">Decision at the time</th><th scope="col">Reason</th></tr></thead><tbody id="alt-body"></tbody></table></div>
+    </details>
+  </div>
+</section>
+
+<!-- ================= 04 TELEMETRY ================= -->
+<section class="section" id="telemetry" data-tour="Telemetry">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">04 — Telemetry</span>
+      <h2>Ground station <em>simulator</em></h2>
+      <p class="lead">A synthetic HUD driven by the pacing controller and the safety state machine. Pick a destination, start the mission, then inject faults and watch the aircraft respond. Values are simulated: no flight has been performed yet.</p>
+    </div>
+
+    <div class="console reveal" id="console">
+      <div class="console-bar">
+        <span class="title"><i class="status-dot"></i>NAVI GROUND STATION <span class="sim-badge">SIMULATION</span></span>
+        <label class="sr-only" for="sim-dest">Destination</label>
+        <select id="sim-dest"></select>
+        <button class="btn primary sm" id="sim-run">▶ Start mission</button>
+        <div class="seg" role="group" aria-label="Simulation speed">
+          <button data-speed="1" aria-pressed="false">×1</button><button data-speed="4" aria-pressed="true">×4</button><button data-speed="10" aria-pressed="false">×10</button>
+        </div>
+        <button class="btn sm" id="sim-reset">Reset</button>
+      </div>
+      <div class="console-body">
+        <div class="console-main">
+          <div class="chips-row"><span class="label">Mode</span><div class="chips" id="mode-chips"></div><span class="arm-badge" id="arm-badge">DISARMED</span></div>
+          <div class="chips-row"><span class="label">Safety</span><div class="chips" id="safety-chips"></div></div>
+          <div class="route-strip"><svg id="route-svg" viewBox="0 0 900 200" role="img" aria-label="Route progress: launch pad, visitor, aircraft and destination pad along the route"></svg></div>
+          <div class="gauges">
+            <div class="gauge" id="g-alt"><span class="label"><span>Altitude AGL</span><span>m</span></span><div class="val">0.0<small>m</small></div><div class="sub">target 15 m</div><svg viewBox="0 0 120 34"></svg></div>
+            <div class="gauge" id="g-spd"><span class="label"><span>Ground speed</span><span>m/s</span></span><div class="val">0.00<small>m/s</small></div><div class="sub">visitor 0.00</div><svg viewBox="0 0 120 34"></svg></div>
+            <div class="gauge" id="g-bat"><span class="label"><span>Battery 3S</span><span>V</span></span><div class="val">12.6<small>V</small></div><div class="sub">100% · 0 mAh</div><div class="bar"><i style="width:100%"></i><span class="mark" style="left:25%"></span></div></div>
+            <div class="gauge" id="g-cur"><span class="label"><span>Current draw</span><span>A</span></span><div class="val">0.0<small>A</small></div><div class="sub">0 W</div><svg viewBox="0 0 120 34"></svg></div>
+            <div class="gauge" id="g-gps"><span class="label"><span>GPS</span><span>M10 demo</span></span><div class="val">12<small>sats</small></div><div class="sub">HDOP 0.9 · 3D fix</div><div class="sats"></div></div>
+            <div class="gauge" id="g-link"><span class="label"><span>Links</span><span>Wi-Fi / 2.4</span></span><div class="val">98<small>%</small></div><div class="sub">Telem ok · RC ok</div><div class="bar"><i style="width:98%"></i></div></div>
+          </div>
+        </div>
+        <div class="console-side">
+          <div class="visitor-card">
+            <span class="label" style="display:flex;justify-content:space-between;align-items:center">Visitor tracking <span class="lock" id="v-lock">LOCKED</span></span>
+            <div class="sep">
+              <svg class="vec" id="v-vec" viewBox="-32 -32 64 64" aria-hidden="true"></svg>
+              <div><div class="big" id="v-gap">—<small>m</small></div><div class="fine">aircraft lead along route</div></div>
+            </div>
+            <dl class="kv">
+              <dt>Visitor speed (filtered)</dt><dd id="v-speed">—</dd>
+              <dt>Phone fix accuracy</dt><dd id="v-acc">—</dd>
+              <dt>Last sample</dt><dd id="v-age">—</dd>
+              <dt>Samples rejected</dt><dd id="v-rej">0</dd>
+              <dt>Route progress</dt><dd id="v-prog">—</dd>
+              <dt>ETA at visitor pace</dt><dd id="v-eta">—</dd>
+            </dl>
+          </div>
+          <div>
+            <span class="label">Fault injection</span>
+            <div class="faults" id="faults" style="margin-top:8px"></div>
+          </div>
+          <div>
+            <span class="label">Event log</span>
+            <div class="log" id="sim-log" role="log" aria-live="polite" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="console-foot"><span>PACING · lead 15 m · hold &gt; 22 m · resume &lt; 17 m · stale 30 s</span><span>MAVLINK · HEARTBEAT 1 Hz · GLOBAL_POSITION_INT 4 Hz · SYS_STATUS 1 Hz · GPS_RAW_INT 2 Hz</span><span>SIMULATED VALUES · NO FLIGHT DATA EXISTS YET</span></div>
+    </div>
+    <p class="fine reveal" style="margin-top:12px">This demo assumes roughly 14 A hover current on a 3300 mAh pack and a 25% reserve. The aircraft and phone position errors are modeled inputs. Loaded current draw, endurance and pacing thresholds need field measurements.</p>
+  </div>
+</section>
+
+<!-- ================= 05 CAMPUS ================= -->
+<section class="section" id="campus" data-tour="Campus">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">05 — Campus</span>
+      <h2>45 proposed pads. <em>At least 95% guided in simulation.</em></h2>
+      <p class="lead">Routes come from surveyed path data in the VIT Chennai Wayfinder dataset; the boundary comes from OpenStreetMap. A greedy set cover first placed six source pads so that every destination is one leg of at most 350 m from a pad. The app now adds entrance, gate and junction pads: 45 proposed pads, and all 1,580 start–destination routes are at least 95% drone-guided (<a href="app/docs/coverage-report.md">coverage report</a>). The map and tables below show the original six source pads.</p>
+    </div>
+
+    <div class="stats reveal">
+      <div><b>260</b><span>Navigable nodes (of 278)</span></div>
+      <div><b>303</b><span>Path segments · surveyed network</span></div>
+      <div><b>8.24<small>km</small></b><span>Surveyed pathways (278 nodes)</span></div>
+      <div><b>42.2<small>ha</small></b><span>Campus extent · OSM way 336095563</span></div>
+      <div><b>36</b><span>Destinations · 1 connected component</span></div>
+      <div><b>45</b><span>Proposed pads · all 1,580 routes ≥95% guided</span></div>
+      <div><b>316<small>m</small></b><span>Longest single leg · VIT-SEDAXIS</span></div>
+      <div><b>40<small>m</small></b><span>Outward geofence buffer</span></div>
+    </div>
+
+    <div class="pipeline reveal" aria-label="Routing pipeline">
+      <div class="pipe-step"><b>01 · SELECT</b><strong>Gate kiosk or phone</strong><span>The visitor picks one of 36 destinations; nothing to install.</span></div>
+      <div class="pipe-step"><b>02 · LAUNCH</b><strong>Nearest launch pad</strong><span>The pad whose path distance to the destination’s nearest entrance is shortest.</span></div>
+      <div class="pipe-step"><b>03 · ROUTE</b><strong>Dijkstra path ≤ 350 m</strong><span>Over the adjacency graph; road edges carry a cost multiplier so footpaths win.</span></div>
+      <div class="pipe-step"><b>04 · LAND</b><strong>Destination pad</strong><span>A clear 5 m × 5 m zone sized for standard-GPS landing scatter.</span></div>
+    </div>
+
+    <div class="campus-grid">
+      <div class="plot reveal">
+        <svg id="campus-map" viewBox="0 0 760 600" role="img" aria-label="Map of the VIT Chennai flight graph: campus boundary, the 40 metre breach band, path network, destination entrances, six source pads and the selected route"></svg>
+        <div class="plot-cap"><span id="map-cap">LOADING CAMPUS GRAPH…</span><span>LOCAL METRES · NORTH UP</span></div>
+        <div class="map-legend">
+          <span><i style="border-top:2px dashed #f08a8a"></i>OSM boundary</span>
+          <span><i style="background:rgba(240,138,138,.25);height:8px"></i>±40 m breach band</span>
+          <span><i style="background:#3a535d"></i>Flight graph</span>
+          <span><i class="dot" style="border:1.6px solid #e8f0ed"></i>Entrance</span>
+          <span><i class="sq"></i>Launch pad</span>
+          <span><i class="dot" style="background:#edc18a;border:0"></i>Node &lt; 25 m from edge</span>
+        </div>
+      </div>
+      <div class="card explorer reveal">
+        <span class="label">Route planner · Dijkstra in your browser</span>
+        <label class="sr-only" for="dest-select">Destination</label>
+        <select id="dest-select"></select>
+        <div class="seg" role="group" aria-label="Route origin" style="margin-top:8px;width:100%">
+          <button data-origin="pad" aria-pressed="true" style="flex:1">From nearest pad</button><button data-origin="gate" aria-pressed="false" style="flex:1">From main gate</button>
+        </div>
+        <div class="route-out" id="route-out"></div>
+      </div>
+    </div>
+
+    <div class="card chart-card reveal" style="position:relative">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px 24px;align-items:end">
+        <div><span class="label">Why pads matter</span><h3 style="margin-top:8px" id="chart-title">From the gate, only 12 of 36 destinations fit in one leg.</h3></div>
+        <div class="legend"><span><i style="background:var(--c-gate)"></i>From main gate</span><span><i style="background:var(--c-pad)"></i>From nearest pad</span><span><i style="border-left:2px dashed var(--gold);width:2px;border-radius:0"></i>350 m leg limit</span></div>
+      </div>
+      <div id="dest-chart" style="margin-top:12px"></div>
+      <div class="chart-tip" id="chart-tip" hidden></div>
+      <p class="fine" style="margin:8px 0 0">Walking distance along the flight graph (Haversine shortest path), computed live from the campus graph — it reproduces Appendix A of the project summary. 0 m means the destination shares a graph node with the pad, not a landing-precision claim. Click a row to route it on the map.</p>
+    </div>
+
+    <div class="calc">
+      <div class="card reveal">
+        <span class="label">The 350 m leg rule — try it</span>
+        <p class="fine" style="margin:8px 0 0">The leg limit falls out of four inputs. Change them to see what a shorter measured endurance would break.</p>
+        <div class="control"><label for="c-usable">Usable flight window (after reserve) <output id="o-usable" for="c-usable"></output></label><input id="c-usable" type="range" min="5" max="12" step="0.1" value="8.4"></div>
+        <div class="control"><label for="c-speed">Design walking speed <output id="o-speed" for="c-speed"></output></label><input id="c-speed" type="range" min="0.6" max="1.4" step="0.05" value="0.8"></div>
+        <div class="control"><label for="c-hes">Hesitation allowance <output id="o-hes" for="c-hes"></output></label><input id="c-hes" type="range" min="0" max="40" step="1" value="15"></div>
+        <div class="formula" id="c-formula"></div>
+        <p class="fine" style="margin:10px 0 0">The 8.4-minute default is a guidance-planning assumption. It excludes the 25% reserve. Loaded endurance for the delivery assembly has yet to be measured.</p>
+      </div>
+      <div class="card reveal">
+        <span class="label">Maximum guided leg</span>
+        <div class="readout" id="c-out">350<small>m</small></div>
+        <div id="c-cover"></div>
+        <div class="table-wrap" style="margin-top:14px">
+          <table class="data" id="c-table"><thead><tr><th>Route</th><th class="num">0.8 m/s</th><th class="num">1.0 m/s</th><th class="num">1.3 m/s</th><th>Verdict</th></tr></thead><tbody></tbody></table>
+        </div>
+        <p class="fine" style="margin:10px 0 0">Usable flight time needed = walking time × (1 + stop allowance). With the 15% stop allowance and 25% reserve, a 350 m leg at 0.8 m/s needs approximately 11.2 minutes of total endurance.</p>
+      </div>
+    </div>
+
+    <div class="shot-pair">
+      <figure class="shot reveal">
+        <img src="assets/img/campus-live-map.webp" alt="Screenshot of the NAVI live map in simulation: satellite imagery of VIT Chennai with the route graph nodes, numbered launch pads and the dashed OSM campus boundary, and a route panel for South Pad to Gazebo, 157 m" width="1414" height="1057" loading="lazy">
+        <figcaption><span>NAVI LIVE MAP (SIMULATION) · SOUTH PAD → GAZEBO</span><span>Imagery © Esri · Boundary © OpenStreetMap contributors, ODbL · Leaflet</span></figcaption>
+      </figure>
+      <div class="campus-notes">
+        <div class="note reveal"><b>Geofence findings.</b> The route model uses an OSM campus polygon and a 40 m breach band. It flags nodes close to the boundary. The project still needs field validation of routes and boundaries.</div>
+        <div class="note gold reveal"><b>Pad tiers.</b> Surveyed, marked pads with a person carrying spare packs (adopted); staffed swap boxes (optional upgrade, about Rs 2,000–5,000); autonomous charging docks (future work). Each pad needs a clear area of about 5 m × 5 m for GPS landing scatter.</div>
+        <div class="note reveal"><b>Greedy set cover.</b> The fewest graph nodes such that every destination is within one 350 m leg of a pad. All six source pads lie 33–190 m inside the boundary. With only these six, 3 of 35 gate routes could be guided; the 45-pad network guides all 35.</div>
+      </div>
+    </div>
+    <div class="table-wrap reveal" style="margin-top:16px"><table class="data"><thead><tr><th>Launch pad</th><th class="num">Node</th><th class="num">Latitude °N</th><th class="num">Longitude °E</th><th class="num">Destinations served</th></tr></thead><tbody id="pad-body"></tbody></table></div>
+  </div>
+</section>
+
+<!-- ================= 06 SOFTWARE ================= -->
+<section class="section" id="software" data-tour="Software">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">06 — Software</span>
+      <h2>The intelligence stays <em>on the ground.</em></h2>
+      <p class="lead">ArduPilot already handles stabilisation, waypoints and failsafes. Route planning and pacing need only a few position updates a second — which MAVLink over telemetry provides — so they run on the ground station. All software runs today in simulation, independent of the airframe.</p>
+    </div>
+
+    <div class="arch reveal" aria-label="System architecture">
+      <div class="arch-col">
+        <span class="label">Visitor</span><h4>NAVI app (phone)</h4>
+        <div class="arch-box"><b>DESTINATION</b><span>Start point, one of 36 destinations, or a NAVI Drop order</span></div>
+        <div class="arch-box"><b>POSITION</b><span>HTML5 Geolocation over HTTPS — zero install</span></div>
+      </div>
+      <div class="arch-link"><span class="arrow">→</span>HTTPS<br>dest + position</div>
+      <div class="arch-col">
+        <span class="label">Ground station · laptop or Raspberry Pi</span><h4>Operator console + bridge</h4>
+        <div class="arch-box"><b>ROUTE PLANNER</b><span>Dijkstra · leg splitter (350 m)</span></div>
+        <div class="arch-box"><b>MISSION VALIDATOR</b><span>Geofence (OSM + 40 m) · surveyed-waypoint whitelist</span></div>
+        <div class="arch-box sim"><b>PACING CONTROLLER</b><span>Visitor ↔ aircraft progress; lead, hold, resume (simulated)</span></div>
+        <div class="arch-box"><b>MAVLINK BRIDGE</b><span>navi_bridge.py · checked commands to ArduPilot</span></div>
+        <div class="arch-box sim"><b>LIVE MAP &amp; STATUS</b><span>Mission upload, telemetry, fleet</span></div>
+      </div>
+      <div class="arch-link"><span class="arrow">⇄</span>MAVLink<br>SiK ground link</div>
+      <div class="arch-col">
+        <span class="label">Aircraft · F450</span><h4>F405 + ArduPilot</h4>
+        <div class="arch-box"><b>FLIGHT</b><span>Stabilisation · EKF · AUTO / GUIDED</span></div>
+        <div class="arch-box"><b>SENSORS</b><span>MicoAir M10G-5883 on the mast</span></div>
+        <div class="arch-box"><b>ONBOARD FAILSAFES</b><span>Battery · RC · GCS · EKF · fence</span></div>
+      </div>
+      <div class="arch-rc"><b>SAFETY OPERATOR · FS-i6</b><span>Independent 2.4 GHz RC link: take over, hold, land</span><span class="mono" style="font-size:11px">iBUS → iA6B → F405</span></div>
+    </div>
+
+    <div class="sub-head reveal"><h3>The NAVI app, built and tested</h3><p>An installable web app for visitors, a console for the operator and a bridge to ArduPilot. Everything runs in a clearly labelled demo mode until the drone is connected. The repository includes automated route, server and app checks.</p></div>
+    <div class="grid g4">
+      <div class="card deliverable reveal"><code>app/index.html</code><h4>Visitor app</h4><p>Start point (GPS, a place or a map pin), destination, coverage check, live guidance and NAVI Drop. Installable, works offline.</p></div>
+      <div class="card deliverable reveal"><code>app/operator.html</code><h4>Operator console</h4><p>Approves guide and delivery requests, shows the aircraft and pad crews, and can recall a flight.</p></div>
+      <div class="card deliverable reveal"><code>app/server</code><h4>Mock ground station</h4><p>Simulates the drone, pads and battery swaps so the whole flow can be shown without hardware.</p></div>
+      <div class="card deliverable reveal"><code>app/bridge/navi_bridge.py</code><h4>MAVLink bridge</h4><p>Checked commands to ArduPilot; refuses unsafe targets and never arms without explicit permission.</p></div>
+    </div>
+    <div class="shot-pair phones" style="margin-top:16px">
+      <figure class="shot reveal"><img src="assets/img/app-v1-home.webp" alt="NAVI visitor app home screen: campus map with pads, and choices to use my location, choose a place, pin on the map, or NAVI Drop" width="780" height="1688" loading="lazy"><figcaption><span>NAVI APP · HOME</span><span>Demo mode</span></figcaption></figure>
+      <figure class="shot reveal"><img src="assets/img/app-v1-route.webp" alt="Route from Gate Pad to Academic Block 1: 406 m walk, 100% planned drone-guided coverage, meets the 95% rule, with a Request Guide button" width="780" height="1688" loading="lazy"><figcaption><span>ROUTE · GATE PAD → ACADEMIC BLOCK 1</span><span>406 m · 100% guided</span></figcaption></figure>
+    </div>
+    <div class="cta-row reveal" style="margin-top:16px"><a class="btn primary" href="app/">Open the visitor app ↗</a><a class="btn" href="app/operator.html">Operator console ↗</a></div>
+
+    <div class="sub-head reveal"><h3>Algorithms</h3><p>Small, inspectable methods — each one testable without an aircraft.</p></div>
+    <div class="grid g3">
+      <div class="algo reveal"><b>Distance</b><p>Haversine computed at runtime, so editing a coordinate updates every distance, time and battery estimate.</p></div>
+      <div class="algo reveal"><b>Routing</b><p>Dijkstra over the adjacency list, from the chosen pad to the destination’s nearest entrance, with a cost multiplier on roadways to prefer pedestrian footpaths.</p></div>
+      <div class="algo reveal"><b>Pad network</b><p>Generates entrance, gate and junction pads, then plans each route as relay legs of at most 350 m within one battery, and checks the 95% guided rule for all 1,580 routes.</p></div>
+      <div class="algo reveal"><b>Geofence</b><p>Ray-casting point-in-polygon plus point-to-segment distance; a breach only beyond 40 m outside the boundary.</p></div>
+      <div class="algo reveal"><b>Simulation</b><p>The visitor walks at 0.8 m/s, the drone paces to hold its lead, and six injected faults drive the safety state machine.</p></div>
+      <div class="algo reveal"><b>MAVLink bridge</b><p>The demo bridge translates supported operations into MAVLink and checks command inputs. Bench verification with the selected hardware is pending.</p></div>
+    </div>
+
+    <div class="sub-head reveal"><h3>The human pacing controller</h3><p>Proposed logic, to be validated in ArduPilot SITL before any live trial. Progress is measured along the route, not as straight-line distance.</p></div>
+    <div class="pacing">
+      <div class="card hyst reveal">
+        <span class="label">Hysteresis on route progress · gap = s<sub>aircraft</sub> − s<sub>visitor</sub></span>
+        <svg id="hyst-svg" viewBox="0 0 560 250" role="img" aria-label="Hysteresis diagram: the aircraft leads below the hold threshold, holds above it, and resumes only once the gap falls below a lower resume threshold" style="margin-top:12px"></svg>
+        <ul class="scope-list" style="margin-top:6px">
+          <li><span><b>Zero-install positioning.</b> Visitor coordinates from the mobile browser’s Geolocation API over HTTPS.</span></li>
+          <li><span><b>Signal conditioning.</b> Reject samples implying impossible walking speed; snap to the nearest graph edge; require several consistent samples.</span></li>
+          <li><span><b>Lead maintenance.</b> Adjust forward airspeed over MAVLink to keep ≈15 m; loiter when the visitor stops.</span></li>
+        </ul>
+      </div>
+      <div class="reveal">
+<pre class="code" aria-label="Pacing controller pseudocode"><span class="ln">1</span><span class="k">on</span> visitor_sample(p):
+<span class="ln">2</span>  <span class="k">if</span> age(p) &gt; T_STALE: <span class="k">return</span> state(<span class="s">HOLD</span>)
+<span class="ln">3</span>  <span class="k">if</span> implausible_jump(p): <span class="k">return</span>   <span class="c"># drop</span>
+<span class="ln">4</span>  s_v = project_onto_route(p)
+<span class="ln">5</span>  gap = s_aircraft - s_v
+<span class="ln">6</span>  <span class="k">if</span> gap &gt; L_HOLD:     state(<span class="s">HOLD</span>)
+<span class="ln">7</span>  <span class="k">elif</span> gap &lt; L_RESUME: state(<span class="s">LEAD</span>)
+<span class="ln">8</span>
+<span class="ln">9</span><span class="k">on</span> tick():
+<span class="ln">10</span>  <span class="k">if</span> held_stale &gt; T_STALE: state(<span class="s">RTL</span>)
+<span class="ln">11</span>  <span class="c"># precedence: failsafe &gt; fence &gt; stale &gt; pace</span></pre>
+        <p class="fine" style="margin:10px 0 0">Proposed pacing logic as pseudocode — not the live controller. Phone GPS error is typically 7–13 m, larger than the original lead, which is why the lead was widened to ≈15 m.</p>
+        <div class="card" style="margin-top:16px">
+          <span class="label">Pad-to-pad straight-line distance (Haversine, m)</span>
+          <div style="overflow-x:auto;margin-top:8px"><table class="matrix" id="pad-matrix"></table></div>
+          <p class="fine" style="margin:8px 0 0">Computed in your browser from the six pad coordinates. Path legs are always at least this long.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-head reveal"><h3>Still to build for the real aircraft</h3><p>Stated plainly, so a reviewer knows where the evidence ends.</p></div>
+    <ul class="todo reveal">
+      <li>Run the MAVLink bridge (done, 9 tests against a simulated autopilot) in ArduPilot SITL, then on the real F405.</li>
+      <li>The pacing controller running against real positions, tested first in ArduPilot SITL.</li>
+      <li>Export of the 40 m-buffered campus fence and the pads into ArduPilot’s own fence and rally points.</li>
+      <li>Phone position intake over HTTPS, with filtering, snapping to the graph and hysteresis, on real phones outdoors.</li>
+      <li>Ground inspection of the 45 proposed pad sites and integration testing of the SiK, local Wi-Fi and RC links.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= 07 SAFETY ================= -->
+<section class="section" id="safety" data-tour="Safety">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">07 — Safety</span>
+      <h2>Hold first. <em>Then return.</em></h2>
+      <p class="lead">A deterministic safety state machine moves between SAFE, WARNING, HOLD, RETURN_TO_LAUNCH and EMERGENCY. Select a trigger to trace its path. Every response is designed; firmware configuration and field verification are pending.</p>
+    </div>
+
+    <div class="fsm reveal" id="fsm"><div class="fsm-states" id="fsm-states"></div><div class="fsm-caption" id="fsm-caption">Select a trigger condition below to see the states it moves through.</div></div>
+
+    <div class="table-wrap reveal" style="margin-top:16px">
+      <table class="data"><thead><tr><th>Trigger condition</th><th>Primary automated response</th><th>Secondary failsafe</th><th>Severity</th><th>Verification (pending)</th></tr></thead><tbody id="safety-body"></tbody></table>
+    </div>
+
+    <div class="sub-head reveal"><h3>Principles</h3><p>Rules that hold regardless of which fault occurs.</p></div>
+    <ol class="principles reveal" id="principles"></ol>
+
+    <div class="sub-head reveal"><h3>Operational modes</h3><p>Suggested framing for reviews: <b>autonomous navigation, supervised operation.</b> The software autonomy is complete either way; unattended operation is a safety and permission stage, not a technical limitation.</p></div>
+    <div class="grid g2">
+      <div class="card mode-card reveal"><span class="label">Phase 1 · now</span><h4>Supervised autonomy</h4><p>The planned supervised trials have a team member with the visitor and a manual RC link. The operating distance and intervention procedure must be established in testing.</p></div>
+      <div class="card mode-card p2 reveal"><span class="label">Phase 2 · later</span><h4>Unattended kiosk mode</h4><p>Kiosk-dispatched operation is a later concept. The delivery design models SiK telemetry now. Field use depends on supervised validation and campus authorisation.</p></div>
+    </div>
+    <div class="card reveal" style="margin-top:16px">
+      <span class="label">Why the RC radio is worth Rs 3,000–3,600</span>
+      <ul class="reasons" style="margin-top:12px">
+        <li><b>First flights and tuning.</b>Instant stick response while ArduPilot is tuned; a gamepad over telemetry lags by a few hundred milliseconds.</li>
+        <li><b>A second, independent link.</b>If telemetry, the Wi-Fi bridge or the laptop fails, the radio still works.</li>
+        <li><b>Instant takeover.</b>One switch changes from the NAVI route to position hold or full manual.</li>
+        <li><b>Safe arming and a kill switch.</b>Instead of clicking on a laptop near spinning propellers.</li>
+        <li><b>ArduPilot expects one.</b>By default it will not arm without an RC link.</li>
+        <li><b>Insurance at the pad.</b>After testing, it stays with the operator for unattended operation.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 08 ROADMAP ================= -->
+<section class="section" id="roadmap" data-tour="Roadmap">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">08 — Roadmap</span>
+      <h2>Assume nothing works <em>until proven.</em></h2>
+      <p class="lead">Six phases, each closed by a definition-of-done gate. Check every connection, test with propellers removed, calibrate from scratch, and get a steady manual hover before any autonomy. Let the pacing code crash in SITL, where it costs nothing.</p>
+    </div>
+    <div class="phases reveal" id="phases"></div>
+    <div class="phase-progress reveal" aria-hidden="true"><i></i></div>
+    <p class="fine reveal" style="margin-top:8px">Status as of December 2026 (30% review): the visitor app, operator console, NAVI Drop and MAVLink bridge are built and tested in demo mode; the F450 kit is bought and the parcel delivery CAD is available. Flight electronics, physical assembly, loaded testing and the servo interlock are pending.</p>
+
+    <div class="sub-head reveal"><h3>Measurements outstanding</h3><p>Every estimate on this site names the measurement that replaces it.</p></div>
+    <div class="table-wrap reveal"><table class="data"><thead><tr><th>#</th><th>Measurement</th><th>Why it matters</th></tr></thead><tbody id="meas-body"></tbody></table></div>
+    <details class="disclose reveal">
+      <summary><span>Risk register <span class="label">· 12 risks and mitigations</span></span></summary>
+      <div class="table-wrap"><table class="data"><thead><tr><th>Risk</th><th>Description</th><th>Mitigation</th></tr></thead><tbody id="risk-body"></tbody></table></div>
+    </details>
+
+    <div class="sub-head reveal"><h3>Backup ground platform</h3><p>If flight tests meet bad weather, battery limits or airframe repairs, there is still something real to demonstrate.</p></div>
+    <div class="robot">
+      <div class="card reveal">
+        <span class="label">4WD ground robot</span>
+        <h3 style="margin:10px 0 10px">Same graph. Same planner. Same pacing.</h3>
+        <p>A metal 4WD chassis with yellow TT DC gear motors, an L298N driver and an ESP32 microcontroller runs the identical Dijkstra pathfinding, campus graph data and pacing controller as the quadcopter — an active demonstration platform for academic evaluations.</p>
+        <ul>
+          <li>Replace the ESP8266 with an ESP32: the 8266 lacks the pins and serial ports for GPS, compass, ultrasonics and the driver.</li>
+          <li>TT motors may manage only 0.6–0.7 m/s, below adult walking pace — test, and lead-and-wait if needed.</li>
+          <li>Small wheels cannot climb kerbs; mark those graph edges robot-unsuitable.</li>
+        </ul>
+      </div>
+      <div class="card reveal">
+        <span class="label">Add-ons · Rs 1,900–2,700</span>
+        <div class="table-wrap" style="margin-top:12px"><table class="data"><tbody>
+          <tr><td>ESP32 DevKit</td><td class="num">Rs 350–500</td></tr>
+          <tr><td>GPS NEO-6M</td><td class="num">Rs 300–450</td></tr>
+          <tr><td>Compass QMC5883L</td><td class="num">Rs 150–250</td></tr>
+          <tr><td>Ultrasonic HC-SR04 × 3</td><td class="num">Rs 200–250</td></tr>
+          <tr><td>Wheel speed sensors × 2</td><td class="num">Rs 150–250</td></tr>
+          <tr><td>Buck converter, cell, buzzer, LEDs, LCD, wiring</td><td class="num">Rs 750–1,050</td></tr>
+        </tbody></table></div>
+        <p class="fine" style="margin:10px 0 0">Cheapest variant: an old Android phone as GPS, compass and screen (about Rs 1,200–1,700 in total), accepting phone-level accuracy.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 09 TEAM ================= -->
+<section class="section" id="team" data-tour="Team">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">09 — Team</span>
+      <h2>Three schools, <em>one aircraft.</em></h2>
+      <p class="lead">An interdisciplinary initiative across Mechanical (SMEC), Electronics (SENSE) and Computer Science (SCOPE) at VIT Chennai — self-funded by its five members.</p>
+    </div>
+    <div class="team" id="team-grid"></div>
+    <div class="inst reveal">
+      <div><span class="label">Institution</span><b>Vellore Institute of Technology, Chennai</b></div>
+      <div><span class="label">Project type</span><b>Interdisciplinary</b></div>
+      <div><span class="label">Budget</span><b>Rs 15,000 build target · self-funded</b></div>
+      <div><span class="label">Milestone</span><b>30% review · app built, airframe bought</b></div>
+    </div>
+
+    <div class="sub-head reveal"><h3>Questions reviewers ask</h3><p>Explore the design choices, simulation results and tests still ahead.</p></div>
+    <div class="qa reveal" id="qa"></div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="#top"><span class="brandmark">N</span><span>NAVI<small>NAVIGATION ASSISTANT FOR VISITOR INTERACTION</small></span></a>
+        <p>A campus drone prototype for small-item delivery and visitor guidance at VIT Chennai.</p>
+        <p><button class="btn sm" type="button" data-open-sources>Design basis &amp; sources ↗</button></p>
+      </div>
+      <div><span class="label">Explore</span>
+        <ul class="foot-list"><li><a href="#airframe">Exploded CAD atelier</a></li><li><a href="#telemetry">Pacing &amp; fault simulation</a></li><li><a href="#campus">Campus pads &amp; leg limit</a></li><li><a href="#safety">Safety state machine</a></li><li><a href="app/">Mobile visitor app (demo)</a></li></ul>
+      </div>
+      <div><span class="label">Attribution</span>
+        <p style="margin-top:10px">Campus boundary: OpenStreetMap way 336095563, © OpenStreetMap contributors, ODbL 1.0. Path graph and building entrances derived from the VIT Chennai Way Finder dataset. Map imagery © Esri. 3D rendering: three.js (MIT).</p>
+      </div>
+    </div>
+    <div class="disclaimer"><span>DESIGN &amp; SIMULATION ONLY · NO FLIGHT RESULTS CLAIMED</span><span>LEAD, SPEED AND PAD SIZE ARE DESIGN TARGETS · ENDURANCE, BUDGET AND GNSS ERROR ARE ESTIMATES</span><span>© 2026 NAVI TEAM</span></div>
+  </div>
+</footer>
+
+<dialog id="sources" aria-labelledby="sources-title">
+  <div class="modal-head"><span id="sources-title">NAVI / DESIGN BASIS &amp; SOURCES</span><button class="btn sm" id="close-sources" aria-label="Close dialog">✕</button></div>
+  <div class="modal-body">
+    <h3>What this site is</h3>
+    <p>NAVI stands for Navigation Assistant for Visitor Interaction. The team built this delivery and visitor guidance prototype at VIT Chennai. The campus graph, routing, pad coverage and geofence results are computed from real data. The team has purchased the F450 kit. Flight tests are pending. Telemetry is simulated, and the endurance and positioning figures are estimates.</p>
+    <h3>Data</h3>
+    <ul>
+      <li><b>Path graph:</b> VIT Chennai wayfinder routing data — 278 waypoints with coordinates, connection lists, 36 building entrances and one-way road constraints. The team retained 260 nodes for the campus route network.</li>
+      <li><b>Campus boundary:</b> OpenStreetMap way 336095563 (amenity=university), a closed 36-vertex polygon, © OpenStreetMap contributors, ODbL 1.0.</li>
+      <li><b>Delivery CAD:</b> the team’s assembled and exploded STEP files and the F450 Delivery Inspection report. The STEP coordinates use +Y forward, +X right and +Z up.</li>
+    </ul>
+    <h3>Project documents in this repository</h3>
+    <ul class="doc-list">
+      <li><a href="NAVI_Project_Dossier.pdf">Project dossier (PDF)</a> — campus routes, design decisions and prototype results</li>
+      <li><a href="NAVI_30_Percent_Review.pptx">NAVI_30_Percent_Review.pptx</a> — 30% review deck (13 slides, speaker notes)</li>
+      <li><a href="app/">app/</a> — NAVI visitor app, <a href="app/operator.html">operator console</a>, <a href="app/docs/coverage-report.md">coverage report</a> and <a href="app/bridge/README.md">MAVLink bridge</a></li>
+      <li><a href="NAVI_20_Percent_Review_Animated_3-2.pptx">NAVI_20_Percent_Review_Animated_3-2.pptx</a> — 20% review deck (18 slides + backup)</li>
+      <li><a href="NAVI_ReviewPPT.pptx">NAVI_ReviewPPT.pptx</a> — review presentation</li>
+      <li><a href="NAVI_Speaker_Notes_15min.pdf">NAVI_Speaker_Notes_15min.pdf</a> — 15-minute speaker notes</li>
+      <li><a href="NAVI_Comprehensive_Report.pdf">NAVI_Comprehensive_Report.pdf</a> — campus data and software remain valid; its hardware, budget and RTK sections are superseded by the self-funded build</li>
+      <li><a href="assets/data/f450-delivery-shopping.csv">Delivery shopping list</a> — catalog items 01–17 and purchasing notes.</li>
+      <li><span class="mono">assets/data/campus.json</span> — flight graph, boundary, destinations and pads, extracted from the team’s navi_app</li>
+    </ul>
+    <h3>Literature</h3>
+    <ul class="ref-list" id="ref-list"></ul>
+  </div>
+</dialog>
+
+<div class="tour-controls" id="tour" hidden>
+  <span id="tour-count">01 / 10</span>
+  <button class="btn sm" id="tour-prev">← Previous</button>
+  <button class="btn primary sm" id="tour-next">Next →</button>
+  <button class="btn sm" id="tour-exit">Exit</button>
+</div>
+
+<div id="announce" class="sr-only" aria-live="polite"></div>
+<script type="module" src="assets/js/main.js"></script>
+</body>
+</html>
